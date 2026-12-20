@@ -3,63 +3,83 @@
 
 // Faceted crystals, one shape per colour: white diamond, blue hexagon, green
 // triangle, red round brilliant, black square, and a gold star for Stardust.
-// Each shape is an outer outline plus a smaller "table" in the middle; the band
-// between them is cut into facets that are shaded by a light from the top left.
+// Each is an outline with a large "table" in the middle; the band between them
+// is cut into facets shaded by a light from the top left, under a bright rim.
 const poly = (n, r, rot, cx = 12, cy = 12) => Array.from({ length: n }, (_, i) => {
   const a = rot + (i / n) * Math.PI * 2;
   return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
 });
 const SHAPES = {
-  ice:      { outer: poly(4, 11, -Math.PI / 2), table: .48 },
-  plasma:   { outer: poly(6, 10.8, -Math.PI / 2), table: .52 },
-  verdite:  { outer: poly(3, 12.4, -Math.PI / 2, 12, 14.2), table: .42, cy: 14.2 },
-  ferrite:  { outer: poly(12, 10.6, -Math.PI / 2), table: .5, round: 10.6 },
-  void:     { outer: [[2.2, 2.2], [21.8, 2.2], [21.8, 21.8], [2.2, 21.8]], table: .58 },
-  stardust: { outer: poly(8, 11, -Math.PI / 2).map((p, i) => (i % 2 ? [12 + (p[0] - 12) * .48, 12 + (p[1] - 12) * .48] : p)), table: .42 },
+  ice:      { outer: poly(4, 11, -Math.PI / 2), table: .56 },
+  plasma:   { outer: poly(6, 10.6, -Math.PI / 2), table: .62 },
+  verdite:  { outer: poly(3, 12.2, -Math.PI / 2, 12, 14.4), table: .5, cy: 14.4 },
+  ferrite:  { brilliant: 10.6 },
+  void:     { outer: [[2.4, 2.4], [21.6, 2.4], [21.6, 21.6], [2.4, 21.6]], table: .66 },
+  stardust: { outer: poly(8, 11, -Math.PI / 2).map((p, i) => (i % 2 ? [12 + (p[0] - 12) * .48, 12 + (p[1] - 12) * .48] : p)), table: .45 },
 };
-// [edge / glow, base, table, outline]
+// [rim, light, mid, dark]
 const GEM_INK = {
-  ice:      ['#ffffff', '#d3d9e2', '#f4f7fb', '#5d6675'],
-  plasma:   ['#9fd0ff', '#2c73e6', '#5d9cff', '#0d2f73'],
-  verdite:  ['#a6f5b0', '#25a845', '#56cf6c', '#0b4a1c'],
-  ferrite:  ['#ffb0ac', '#df2f38', '#f2636a', '#6b0c13'],
-  void:     ['#b9bec9', '#2b2d35', '#474a55', '#05060a'],
-  stardust: ['#fff1b0', '#efb02c', '#ffd766', '#6e4708'],
+  ice:      ['#ffffff', '#fbfcfe', '#cdd2dc', '#8b929f'],
+  plasma:   ['#9dd6ff', '#7cbcff', '#2f72e0', '#143c94'],
+  verdite:  ['#a8ffb8', '#7ae895', '#22a444', '#0d5a22'],
+  ferrite:  ['#ffbdb8', '#ff8582', '#dd2e37', '#861018'],
+  void:     ['#d9dde5', '#62656f', '#2c2e36', '#0b0c10'],
+  stardust: ['#fff3b8', '#ffe27e', '#efb02c', '#8a5a0c'],
 };
 const LIGHT = [-0.6, -0.8];
 const f = n => n.toFixed(2);
 const ptsAttr = pts => pts.map(p => `${f(p[0])},${f(p[1])}`).join(' ');
+const shade = (pts, cx, cy) => {
+  const mx = pts.reduce((s, p) => s + p[0], 0) / pts.length - cx, my = pts.reduce((s, p) => s + p[1], 0) / pts.length - cy;
+  const lit = (mx * LIGHT[0] + my * LIGHT[1]) / (Math.hypot(mx, my) || 1); // -1 .. 1
+  const fill = lit > 0 ? `rgba(255,255,255,${f(lit * .3)})` : `rgba(0,0,0,${f(-lit * .32)})`;
+  return `<polygon points="${ptsAttr(pts)}" fill="${fill}"/>`;
+};
 
 function buildGem(color) {
   const sh = SHAPES[color];
-  const [edge, base, table, line] = GEM_INK[color];
+  const rim = GEM_INK[color][0];
+  const facetLine = `stroke="${rim}" stroke-opacity=".5" stroke-width=".5" fill="none" stroke-linejoin="round"`;
+  if (sh.brilliant) {
+    // round brilliant: an octagonal table, an eight-point star around it, and the girdle
+    const R = sh.brilliant;
+    const T = poly(8, R * .5, -Math.PI / 2 + Math.PI / 8);
+    const S = poly(8, R * .9, -Math.PI / 2);
+    const G = poly(8, R, -Math.PI / 2 + Math.PI / 8);
+    let facets = '';
+    for (let i = 0; i < 8; i++) {
+      const j = (i + 1) % 8;
+      facets += shade([T[i], S[j], T[j]], 12, 12) + shade([T[i], G[i], S[j]], 12, 12) + shade([S[j], G[i], G[j]], 12, 12);
+    }
+    const star = S.flatMap((p, i) => [T[(i + 7) % 8], p]);
+    return `<circle cx="12" cy="12" r="${R}" fill="url(#gb-${color})"/>${facets}
+      <polygon points="${ptsAttr(T)}" fill="url(#gt-${color})"/>
+      <polygon points="${ptsAttr(star)}" ${facetLine}/>
+      <circle cx="12" cy="12" r="${R}" fill="none" stroke="${rim}" stroke-width="1"/>`;
+  }
   const cy = sh.cy ?? 12;
   const O = sh.outer;
   const T = O.map(([x, y]) => [12 + (x - 12) * sh.table, cy + (y - cy) * sh.table]);
   let facets = '';
   for (let i = 0; i < O.length; i++) {
     const j = (i + 1) % O.length;
-    const mx = (O[i][0] + O[j][0]) / 2 - 12, my = (O[i][1] + O[j][1]) / 2 - cy;
-    const len = Math.hypot(mx, my) || 1;
-    const lit = (mx * LIGHT[0] + my * LIGHT[1]) / len; // -1 .. 1
-    const fill = lit > 0 ? `rgba(255,255,255,${f(lit * .42)})` : `rgba(0,0,0,${f(-lit * .38)})`;
-    facets += `<polygon points="${ptsAttr([O[i], O[j], T[j], T[i]])}" fill="${fill}"/>`;
+    facets += shade([O[i], O[j], T[j], T[i]], 12, cy);
   }
-  const outline = sh.round
-    ? `<circle cx="12" cy="12" r="${sh.round}"`
-    : `<polygon points="${ptsAttr(O)}" stroke-linejoin="round"`;
   const lines = O.map((p, i) => `M${f(p[0])} ${f(p[1])}L${f(T[i][0])} ${f(T[i][1])}`).join('');
-  return `${outline} fill="${base}"/>${facets}
-    <polygon points="${ptsAttr(T)}" fill="${table}"/><polygon points="${ptsAttr(T)}" fill="url(#gem-shine)"/>
-    <path d="${lines}" stroke="rgba(255,255,255,.35)" stroke-width=".45" fill="none"/>
-    ${outline} fill="none" stroke="${line}" stroke-width="2.4"/>
-    ${outline} fill="none" stroke="${edge}" stroke-width=".9"/>`;
+  return `<polygon points="${ptsAttr(O)}" fill="url(#gb-${color})" stroke-linejoin="round"/>${facets}
+    <polygon points="${ptsAttr(T)}" fill="url(#gt-${color})"/>
+    <polygon points="${ptsAttr(T)}" ${facetLine}/><path d="${lines}" ${facetLine}/>
+    <polygon points="${ptsAttr(O)}" fill="none" stroke="${rim}" stroke-width="1" stroke-linejoin="round"/>`;
 }
 const GEM_BODY = Object.fromEntries(Object.keys(SHAPES).map(c => [c, buildGem(c)]));
+// one body gradient (light top left, dark bottom right) and one table gradient per crystal
+const GEM_DEFS = Object.entries(GEM_INK).map(([c, [, light, mid, dark]]) =>
+  `<linearGradient id="gb-${c}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${light}"/><stop offset=".5" stop-color="${mid}"/><stop offset="1" stop-color="${dark}"/></linearGradient>
+  <linearGradient id="gt-${c}" x1=".1" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="${light}"/><stop offset=".45" stop-color="${mid}"/><stop offset="1" stop-color="${mid}" stop-opacity=".85"/></linearGradient>`).join('');
 
 // n: optional number printed in the middle of the crystal (costs).
 export function gem(color, size = 24, extra = '', n = null) {
-  const num = n == null ? '' : `<text x="12" y="${color === 'verdite' ? 15.2 : 12}" class="gem-n">${n}</text>`;
+  const num = n == null ? '' : `<text x="12" y="${color === 'verdite' ? 15.4 : 12.4}" class="gem-n">${n}</text>`;
   return `<svg class="gem g-${color}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" ${extra}>${GEM_BODY[color]}${num}</svg>`;
 }
 
@@ -70,7 +90,7 @@ function seeded(n) {
 }
 
 export const SVG_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <linearGradient id="gem-shine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  ${GEM_DEFS}
 </defs></svg>`;
 
 export function charterArt(seed) {
@@ -94,7 +114,8 @@ export function loadCardArt(root = document.documentElement) {
     for (const c of Object.values(ART_COLOUR)) {
       const src = `img/cards/t${tier}-${c}.webp`;
       const img = new Image();
-      img.onload = () => root.style.setProperty(`--art-t${tier}-${c}`, `url("${src}")`);
+      // absolute, because a url() inside a custom property resolves against the stylesheet that uses it
+      img.onload = () => root.style.setProperty(`--art-t${tier}-${c}`, `url("${new URL(src, document.baseURI).href}")`);
       img.src = src;
     }
   }
