@@ -1,5 +1,9 @@
 # Void Prospectors
 
+**[Play it in your browser](https://sadegh-h79.github.io/void-prospectors/)**
+
+![A game in progress: crystals on the left, three tiers of cards in the middle, players on the right](docs/screenshot.jpg)
+
 An online space-mining card game for 2 to 4 players. Collect five kinds of crystal, build drill rigs, orbital stations and megastructures that give you permanent discounts and points, and win the backing of the great guild charters. First to 15 points triggers the final round.
 
 - Plays in the browser on desktop and phone.
@@ -11,7 +15,7 @@ An online space-mining card game for 2 to 4 players. Collect five kinds of cryst
 
 ## Play it
 
-Host the folder on any static web host (see [DEPLOY.md](DEPLOY.md), about five minutes on GitHub Pages), open it, type a name and press **Create an online room**. Send the link to your friends. Add bots if you are fewer than you'd like, pick the modules, and launch.
+Open [the game](https://sadegh-h79.github.io/void-prospectors/), type a name and press **Create an online room**. Send the link to your friends. Add bots if you are fewer than you'd like, pick the modules, and launch. To host your own copy, see [DEPLOY.md](DEPLOY.md).
 
 The host's browser runs the game, so the host keeps their tab open. If the host reloads or loses connection, the game is saved in their browser and the room comes back on its own; friends reconnect automatically.
 
