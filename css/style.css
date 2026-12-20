@@ -318,6 +318,107 @@ body.modal-open { overflow: hidden; }
   .pip .gem { width: 11px; height: 11px; }
   .pip b { font-size: 10px; }
 }
+/* phones, portrait: keep the header and the dock short so the board stays visible */
+@media (max-width: 720px) {
+  .top { gap: 6px; padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left)); }
+  .top .chip { padding: 4px 9px; font-size: 12px; }
+  .bank { gap: 6px 4px; padding: 8px 10px; }
+  .bank .token { width: 100%; max-width: 50px; height: auto; aspect-ratio: 1; }
+  .chip.event { order: 10; flex: 1 1 100%; max-width: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side { top: 0; }
+  .dock { gap: 8px; padding: 8px 10px max(8px, env(safe-area-inset-bottom)); }
+  .mine { gap: 6px 10px; flex-wrap: nowrap; }
+  .mytokens { gap: 5px; flex-wrap: nowrap; }
+  .token.small { width: 38px; height: 38px; }
+  .token.small .gem { width: 22px; height: 22px; }
+  .token.small .n { min-width: 20px; height: 20px; font-size: 11px; line-height: 18px; right: -5px; bottom: -5px; padding: 0 4px; }
+  .token.small .bon { font-size: 10px; line-height: 15px; padding: 0 4px; top: -7px; left: -5px; }
+  .limit { font-size: 11px; }
+  .myres { order: 5; }
+  .myres:not(:has(.card)) { display: none; }
+  .myres .hint.small { font-size: 11px; }
+  .myscore { margin-left: auto; }
+  .myscore b { font-size: 24px; }
+  .myscore span { font-size: 10px; }
+  .myscore { display: flex; align-items: baseline; gap: 3px; }
+  .myscore .cap { display: none; }
+  .mine:has(.myres .card) { flex-wrap: wrap; }
+  .action { gap: 4px; font-size: 14px; line-height: 1.35; }
+  .action .hint { font-size: 12px; }
+  .action .btn { min-height: 40px; padding: 9px 12px; font-size: 14px; }
+  .focus-info { gap: 4px; }
+  .seat { gap: 6px; padding: 8px; }
+  .seat-n { width: 14px; }
+  .lobby { padding: 14px 10px; gap: 12px; }
+  .lobby .panel { padding: 14px; }
+  .seat-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 5.2em; }
+  .seat-tools { margin-left: auto; }
+  .seat select { font-size: 13px; padding: 4px 6px; }
+  .seat-tools .icon { width: 32px; height: 32px; }
+  .modal { padding: 10px; }
+  .sheet { padding: 16px; max-height: 92vh; }
+}
+@media (max-width: 380px) {
+  .token.small { width: 34px; height: 34px; }
+  .token.small .gem { width: 20px; height: 20px; }
+  .mytokens { gap: 4px; }
+  .seat-tools .icon { width: 30px; height: 30px; }
+}
+
+/* phones, landscape: the dock becomes a column on the right so the board gets the full height */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root { --dockw: clamp(250px, 34vw, 300px); --cw: min(84px, calc((100vw - var(--dockw) - 60px - env(safe-area-inset-left)) / 6)); }
+  .game { min-height: 100vh; padding-right: var(--dockw); grid-template-rows: auto 1fr; }
+  .top { padding: 6px 12px 6px max(12px, env(safe-area-inset-left)); gap: 6px; }
+  .top .chip { padding: 4px 9px; font-size: 12px; }
+  .top { flex-wrap: nowrap; }
+  .brand, .top .chip:nth-child(4) { display: none; }
+  .top .chip { flex: none; }
+  .top .chip.event { flex: 1 1 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: none; }
+  .chip.event ~ .spacer { display: none; }
+  .top .btn.small { min-height: 30px; padding: 5px 9px; }
+  .table { padding: 10px 12px 10px max(12px, env(safe-area-inset-left)); gap: 12px; }
+  .board { gap: 10px; }
+  .market-wrap { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .bank { grid-template-columns: repeat(6, auto); justify-content: start; gap: 10px; padding: 6px 10px; justify-self: start; }
+  .token { width: 44px; height: 44px; }
+  .token .gem { width: 24px; height: 24px; }
+  .token .n { min-width: 20px; height: 20px; font-size: 11px; line-height: 18px; }
+  .tier, .slots { gap: 6px; }
+  .card { padding: 4px; border-radius: 9px; }
+  .card .art, .cname { display: none; }
+  .card .ctop .gem { width: 18px; height: 18px; }
+  .pip { padding: 0 2px 0 1px; gap: 1px; }
+  .pip .gem { width: 11px; height: 11px; }
+  .pip b { font-size: 10px; }
+  .charter { width: 104px; }
+  .chname { display: none; }
+  .side { position: static; }
+  .dock {
+    position: fixed; top: 0; right: 0; bottom: 0; width: var(--dockw); overflow-y: auto; overscroll-behavior: contain;
+    grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px;
+    padding: 10px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) 10px;
+    border-top: 0; border-left: 1px solid var(--line);
+  }
+  body.my-turn .dock { border-left-color: rgba(255, 204, 77, .55); }
+  .mine { gap: 10px; }
+  .mytokens { gap: 5px; flex-wrap: nowrap; }
+  .token.small { width: 34px; height: 34px; }
+  .token.small .gem { width: 20px; height: 20px; }
+  .token.small .n { min-width: 18px; height: 18px; font-size: 10px; line-height: 16px; right: -5px; bottom: -5px; padding: 0 3px; }
+  .token.small .bon { font-size: 10px; line-height: 14px; padding: 0 3px; top: -7px; left: -5px; }
+  .limit { font-size: 11px; }
+  .myscore { display: flex; align-items: baseline; gap: 6px; }
+  .myscore b { font-size: 24px; }
+  .myres .card.mini { --cw: 48px; }
+  .action { font-size: 14px; line-height: 1.35; }
+  .action .hint { font-size: 12px; }
+  .action .btn { min-height: 38px; padding: 8px 11px; font-size: 14px; }
+  .focus .card { --cw: 64px; }
+  .focus { align-items: flex-start; gap: 10px; }
+  .toast { left: calc(50% - var(--dockw) / 2); }
+  .sheet { max-height: 94vh; padding: 16px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
