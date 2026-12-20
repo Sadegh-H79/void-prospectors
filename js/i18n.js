@@ -17,7 +17,9 @@ export function setLang(l) {
 }
 export function applyLang() {
   document.documentElement.lang = lang;
-  document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+  // The layout never mirrors: only the text changes. Persian sentences still
+  // read right to left inside their own boxes (see the [lang=fa] rules in style.css).
+  document.documentElement.dir = 'ltr';
 }
 
 const EN = {

@@ -319,12 +319,9 @@ body.my-turn .dock { border-top-color: rgba(255, 204, 77, .55); }
   .top .btn.small { padding: 6px 7px; font-size: 12.5px; }
   .top .chip:nth-child(2) { display: none; }
 }
-/* Persian: text runs right to left, but the board, cards and token rows keep
-   their left-to-right layout so costs stay on the left and colours keep their order. */
-[dir=rtl] .board, [dir=rtl] .mytokens, [dir=rtl] .pl-grid, [dir=rtl] .myres, [dir=rtl] .focus > .card, [dir=rtl] .flyer, [dir=rtl] .pl-res { direction: ltr; }
-[dir=rtl] .board .contracts, [dir=rtl] .board > .hint { direction: rtl; }
-[dir=rtl] .action p .gem, [dir=rtl] .focus-info .gem { margin-inline: 1px; }
-[dir=rtl] .log, [dir=rtl] .action, [dir=rtl] .sheet { line-height: 1.75; }
+/* Persian: the layout stays exactly as in English; each sentence reads right to left inside its own box. */
+html[lang=fa] :where(p, h1, h2, h3, h4, li, label, .chip, .contract, .choice b, .choice span, .choice em, .seat-name, .module span, .pl-name) { unicode-bidi: plaintext; }
+html[lang=fa] :where(.log, .action, .sheet) { line-height: 1.75; }
 .sheet.handoff { text-align: center; width: min(460px, 100%); }
 .sheet ul { padding-left: 20px; }
 .sheet li { margin-bottom: 4px; }
