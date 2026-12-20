@@ -156,3 +156,26 @@ Where points come from: cards 83.0%, charters 9.7%, contracts 6.7%, bonus 0.6%
 ```
 
 "edge" is win rate divided by a fair share (1 / number of players); with ties shared, the average sits a little above 1.00.
+
+## Cosmic Events (rebalanced)
+
+`sim/events.mjs` plays 3,000 bot games with the Events module and measures what an average turn is worth under each event (points, plus 0.75 per card built, 0.3 per token and per reserved card) compared with a quiet turn. It also measures how much more the player who gets two turns in an event's window gains than everyone else (the swing).
+
+The first version was far apart: Market Crash (Tier II cards 1 cheaper) made turns 39% stronger and Charter Rush 33%, while Trade Embargo made them 10% weaker and Ion Storm, Stardust Rush, Supply Surge and Meteor Shower did almost nothing (0 to 2%).
+
+After the changes every event lands between -6% and +13% (the quiet events stay at 0%), and the swing stays under 0.1 points per turn for all of them:
+
+| Event | Change | Before | After |
+|---|---|---|---|
+| Solar Wind | unchanged | +6% | +5% |
+| Refinery Boom (was Market Crash) | Tier II discount became 1 Stardust when you build a Tier II card | +39% | +6% |
+| Ion Storm | no reserving, but building gives 1 crystal of the card's colour | +1% | +10% |
+| Stardust Rush | reserving also gives 1 crystal of the card's colour | +2% | +3% |
+| Supply Surge | taking 3 different crystals gives 1 more of the first colour | 0% | +7% |
+| Trade Embargo | token limit 1 lower (was 2) | -10% | -6% |
+| Megastructure Bounty | Tier III gives +2 points (was +1) | +3% | +7% |
+| Lucky Strike | unchanged | +9% | +10% |
+| Charter Rush | only two-colour charters join at 1 short | +33% | +11% |
+| Meteor Shower | Stardust for taking 3+ different crystals (was for taking 2 of a colour) | +2% | +13% |
+
+Bots rarely reserve, so reserve-based events (Stardust Rush) probably play a little stronger for people than the numbers show.

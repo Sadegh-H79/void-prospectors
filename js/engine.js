@@ -48,7 +48,6 @@ export function createGame({ players, settings = DEFAULT_SETTINGS, seed = (Math.
       charters: [],
       contracts: [],
       captain: null,
-      captainOffer: [],
       bonusPts: 0,
     })),
     bank: Object.fromEntries(TOKEN_TYPES.map(c => [c, c === WILD ? 5 : BANK_SIZE[n]])),
@@ -85,20 +84,28 @@ export function createGame({ players, settings = DEFAULT_SETTINGS, seed = (Math.
   state.turn = state.startPlayer;
 
   if (mods.captains) {
-    fixOffers(state);
+    // One shared pool with exactly one captain per player. Players pick one at
+    // a time, last seat first, so the start player gets the one that is left.
+    state.captainPool = shuffle(state, CAPTAINS.map(c => c.id)).slice(0, n);
+    state.captainOrder = Array.from({ length: n }, (_, k) => (state.startPlayer + n - 1 - k) % n);
     state.phase = 'captains';
-    log(state, null, 'Every captain chooses a commander.');
+    log(state, null, 'captainsDraft', { p: state.captainOrder[0] });
   } else {
-    log(state, null, `${state.players[state.turn].name} launches first.`);
+    log(state, null, 'first', { p: state.turn });
   }
-  if (state.event) log(state, null, `Event: ${eventDef(state.event).name}. ${eventDef(state.event).text}`);
+  if (state.event) log(state, null, 'event', { e: state.event });
   return state;
 }
 
-// Deal each player two different captains to choose from.
-function fixOffers(state) {
-  const pool = shuffle(state, CAPTAINS.map(c => c.id));
-  state.players.forEach((p, i) => { p.captainOffer = pool.slice(i * 2, i * 2 + 2); });
+// Captains still in the shared pool.
+export function captainsLeft(state) {
+  const taken = new Set(state.players.map(p => p.captain).filter(Boolean));
+  return (state.captainPool || []).filter(id => !taken.has(id));
+}
+
+// Who picks a captain now (captain phase only).
+export function captainPicker(state) {
+  return (state.captainOrder || []).find(i => !state.players[i].captain) ?? -1;
 }
 
 // ---------- lookups ----------
@@ -129,7 +136,7 @@ export function score(state, p) {
 }
 
 export function tokenLimit(state, p) {
-  return 10 + (hasCaptain(p, 'financier') ? 1 : 0) - (hasCaptain(p, 'miner') ? 3 : 0) - (eventIs(state, 'embargo') ? 2 : 0);
+  return 10 + (hasCaptain(p, 'financier') ? 1 : 0) - (hasCaptain(p, 'miner') ? 3 : 0) - (eventIs(state, 'embargo') ? 1 : 0);
 }
 
 export function reserveLimit(state, p) {
@@ -138,14 +145,13 @@ export function reserveLimit(state, p) {
 }
 
 export const maxDifferent = (state, p) => (eventIs(state, 'luckyStrike') || (p && hasCaptain(p, 'miner')) ? 4 : 3);
-export const takeTwoMin = (state, p) => (eventIs(state, 'supplySurge') ? 3 : 4);
+export const takeTwoMin = () => 4;
 
 function genericDiscount(state, p, card) {
   let d = 0;
   if (card.tier === 3 && hasCaptain(p, 'engineer')) d += 1;
   if (hasCaptain(p, 'salvager') && p.reserved.some(r => r.id === card.id)) d += 1;
   if (card.tier === 1 && eventIs(state, 'solarWind')) d++;
-  if (card.tier === 2 && eventIs(state, 'marketCrash')) d++;
   return d;
 }
 
@@ -194,7 +200,7 @@ export function charterShortfall(p, charter) {
 }
 
 function charterSlack(state, p, charter) {
-  return (eventIs(state, 'charterRush') ? 1 : 0) + (hasCaptain(p, 'diplomat') && charter.kind >= 3 ? 1 : 0);
+  return (eventIs(state, 'charterRush') && charter.kind === 2 ? 1 : 0) + (hasCaptain(p, 'diplomat') && charter.kind >= 3 ? 1 : 0);
 }
 
 export function eligibleCharters(state, p) {
@@ -217,11 +223,10 @@ function contractMet(state, p, id) {
   }
 }
 
-// Whose decision the game is waiting for. In the captain phase several
-// players may be choosing at once.
+// Whose decision the game is waiting for.
 export function waitingOn(state) {
   if (state.phase === 'over') return [];
-  if (state.phase === 'captains') return state.players.map((p, i) => (p.captain ? -1 : i)).filter(i => i >= 0);
+  if (state.phase === 'captains') { const i = captainPicker(state); return i >= 0 ? [i] : []; }
   return [state.turn];
 }
 
@@ -270,7 +275,8 @@ export function applyAction(state, pi, action) {
   if (state.phase === 'captains') {
     if (action.type !== 'pickCaptain') return 'Choose a captain first';
     if (p.captain) return 'You already chose a captain';
-    if (!p.captainOffer.includes(action.id)) return 'That captain was not offered to you';
+    if (captainPicker(state) !== pi) return 'Wait for your turn to pick a captain';
+    if (!captainsLeft(state).includes(action.id)) return 'That captain is not available';
     p.captain = action.id;
     if (['financier', 'quartermaster', 'salvager'].includes(action.id)) {
       const n = Math.min(action.id === 'financier' ? 3 : 1, state.bank[WILD]);
@@ -279,10 +285,10 @@ export function applyAction(state, pi, action) {
     if (action.id === 'smuggler') {
       for (const c of shuffle(state, COLORS.filter(c => state.bank[c] > 0)).slice(0, 3)) { state.bank[c]--; p.tokens[c]++; }
     }
-    log(state, pi, `${p.name} signs ${captainDef(action.id).name}.`);
+    log(state, pi, 'signs', { p: pi, cap: action.id });
     if (state.players.every(x => x.captain)) {
       state.phase = 'action';
-      log(state, null, `${state.players[state.turn].name} launches first.`);
+      log(state, null, 'first', { p: state.turn });
     }
     return null;
   }
@@ -301,7 +307,7 @@ export function applyAction(state, pi, action) {
     }
     if (total !== state.pending.count) return `Return exactly ${state.pending.count} token(s)`;
     for (const c of Object.keys(t)) { p.tokens[c] -= t[c] | 0; state.bank[c] += t[c] | 0; }
-    log(state, pi, `${p.name} returns ${fmtTokens(t)}.`);
+    log(state, pi, 'returns', { p: pi, t: Object.fromEntries(Object.entries(t).filter(([, n]) => (n | 0) > 0).map(([c, n]) => [c, n | 0])) });
     state.pending = null;
     state.phase = 'action';
     return afterDiscard(state, pi);
@@ -323,7 +329,7 @@ export function applyAction(state, pi, action) {
     case 'buy': return doBuy(state, pi, action);
     case 'pass':
       if (hasAnyMove(state, pi)) return 'You still have a legal move';
-      log(state, pi, `${p.name} cannot move and passes.`);
+      log(state, pi, 'pass', { p: pi });
       state.lastAction = { seq: (state.lastAction?.seq || 0) + 1, pi, type: 'pass' };
       return afterMain(state, pi);
     default: return 'Unknown action';
@@ -339,15 +345,16 @@ function doTake(state, pi, action) {
     const min = takeTwoMin(state, p);
     if (state.bank[c] < min) return `You can only take 2 ${c} when the bank has at least ${min}`;
     state.bank[c] -= 2; p.tokens[c] += 2;
-    let extra = '';
-    if (eventIs(state, 'meteor') && state.bank[WILD] > 0) { state.bank[WILD]--; p.tokens[WILD]++; extra = ' and 1 stardust'; }
-    log(state, pi, `${p.name} takes 2 ${c}${extra}.`);
+    log(state, pi, 'take2', { p: pi, c });
   } else {
     if (new Set(cols).size !== cols.length) return 'Take different colours, or exactly 2 of one colour';
     if (cols.length > maxDifferent(state, p)) return `Take at most ${maxDifferent(state, p)} different crystals`;
     if (cols.some(c => state.bank[c] < 1)) return 'The bank is out of that colour';
     for (const c of cols) { state.bank[c]--; p.tokens[c]++; }
-    log(state, pi, `${p.name} takes ${cols.join(', ')}.`);
+    const gain = {};
+    if (cols.length >= 3 && eventIs(state, 'supplySurge')) grant(state, p, cols[0], 1, gain);
+    if (cols.length >= 3 && eventIs(state, 'meteor')) grant(state, p, WILD, 1, gain);
+    log(state, pi, 'take', { p: pi, cols, gain });
   }
   state.lastAction = { seq: (state.lastAction?.seq || 0) + 1, pi, type: 'take', colors: cols };
   return afterMain(state, pi);
@@ -370,15 +377,11 @@ function doReserve(state, pi, action) {
     blind = true;
   } else return 'Pick a card or a deck to reserve';
   p.reserved.push({ id, blind });
-  const gotWild = Math.min(eventIs(state, 'goldRush') ? 2 : 1, state.bank[WILD]);
-  state.bank[WILD] -= gotWild; p.tokens[WILD] += gotWild;
-  let extra = '';
-  if (hasCaptain(p, 'quartermaster')) {
-    const col = CARDS[id].color, k = Math.min(2, state.bank[col]);
-    if (k) { state.bank[col] -= k; p.tokens[col] += k; extra = ` and ${k} ${col}`; }
-  }
-  const what = blind ? `a hidden Tier ${'I'.repeat(tier)} card` : CARDS[id].name;
-  log(state, pi, `${p.name} reserves ${what}${gotWild ? ` (+${gotWild} stardust${extra})` : extra ? ` (+${extra.slice(5)})` : ''}.`);
+  const gain = {};
+  grant(state, p, WILD, eventIs(state, 'goldRush') ? 2 : 1, gain);
+  if (eventIs(state, 'goldRush')) grant(state, p, CARDS[id].color, 1, gain);
+  if (hasCaptain(p, 'quartermaster')) grant(state, p, CARDS[id].color, 2, gain);
+  log(state, pi, 'reserve', blind ? { p: pi, tier, gain } : { p: pi, card: id, gain });
   state.lastAction = { seq: (state.lastAction?.seq || 0) + 1, pi, type: 'reserve', cardId: blind ? null : id, tier };
   return afterMain(state, pi);
 }
@@ -398,10 +401,13 @@ function doBuy(state, pi, action) {
   else p.reserved.splice(ri, 1);
   p.cards.push(id);
   let bonus = 0;
-  if (card.tier === 2 && hasCaptain(p, 'architect') && state.bank[card.color] > 0) { state.bank[card.color]--; p.tokens[card.color]++; }
-  if (card.tier === 3 && eventIs(state, 'bounty')) bonus++;
+  const gain = {};
+  if (card.tier === 2 && hasCaptain(p, 'architect')) grant(state, p, card.color, 1, gain);
+  if (card.tier === 3 && eventIs(state, 'bounty')) bonus += 2;
+  if (card.tier === 2 && eventIs(state, 'marketCrash')) grant(state, p, WILD, 1, gain);
+  if (eventIs(state, 'ionStorm')) grant(state, p, card.color, 1, gain);
   p.bonusPts += bonus;
-  log(state, pi, `${p.name} builds ${card.name}${card.points + bonus ? ` (+${card.points + bonus} pts)` : ''}.`);
+  log(state, pi, 'build', { p: pi, card: id, pts: card.points + bonus, gain });
   state.lastAction = { seq: (state.lastAction?.seq || 0) + 1, pi, type: 'buy', cardId: id, fromReserve: !at };
   return afterMain(state, pi);
 }
@@ -433,7 +439,7 @@ function claimCharter(state, pi, id) {
   const p = state.players[pi];
   state.charters.splice(state.charters.indexOf(id), 1);
   p.charters.push(id);
-  log(state, pi, `${CHARTERS[id].name} backs ${p.name} (+${CHARTERS[id].points} pts).`);
+  log(state, pi, 'charter', { p: pi, ch: id, pts: CHARTERS[id].points });
 }
 
 function finishTurn(state, pi) {
@@ -442,12 +448,12 @@ function finishTurn(state, pi) {
     if (k.owner == null && contractMet(state, p, k.id)) {
       k.owner = pi;
       p.contracts.push(k.id);
-      log(state, pi, `${p.name} completes the ${contractDef(k.id).name} contract (+${contractDef(k.id).points} pts).`);
+      log(state, pi, 'contract', { p: pi, k: k.id, pts: contractDef(k.id).points });
     }
   }
   if (!state.finalRound && score(state, p) >= state.settings.target) {
     state.finalRound = true;
-    log(state, pi, `${p.name} reaches ${state.settings.target} points. This is the final round!`);
+    log(state, pi, 'final', { p: pi, n: state.settings.target });
   }
   state.turnCount++;
   state.turn = (state.turn + 1) % state.players.length;
@@ -461,7 +467,7 @@ function finishTurn(state, pi) {
     if (!state.eventDeck.length) state.eventDeck = shuffle(state, EVENTS.map(e => e.id).filter(id => id !== state.event));
     state.event = state.eventDeck.shift();
     state.eventTurns = state.players.length + 1;
-    log(state, null, `New event: ${eventDef(state.event).name}. ${eventDef(state.event).text}`);
+    log(state, null, 'newEvent', { e: state.event });
   }
   // A player with no legal move at all is skipped automatically by the UI via 'pass'.
   return null;
@@ -474,16 +480,22 @@ function endGame(state) {
   const best = ranked[0];
   state.winners = ranked.filter(r => r.s === best.s && r.cards === best.cards).map(r => r.i);
   state.ranking = ranked.map(r => r.i);
-  log(state, null, `Game over! ${state.winners.map(i => state.players[i].name).join(' and ')} win${state.winners.length > 1 ? '' : 's'} with ${best.s} points.`);
+  log(state, null, 'over', { w: state.winners, n: best.s });
   return null;
 }
 
-function fmtTokens(t) {
-  return Object.entries(t).filter(([, n]) => n > 0).map(([c, n]) => `${n} ${c}`).join(', ');
+// Move up to n crystals of colour c from the bank to the player, noting them in gain.
+function grant(state, p, c, n, gain) {
+  const k = Math.min(n, state.bank[c]);
+  if (k <= 0) return;
+  state.bank[c] -= k; p.tokens[c] += k;
+  gain[c] = (gain[c] || 0) + k;
 }
 
-function log(state, pi, text) {
-  state.log.push({ n: state.turnCount, pi, text });
+// Log entries are a key plus arguments; the UI turns them into text in the
+// reader's language.
+function log(state, pi, k, a = {}) {
+  state.log.push({ n: state.turnCount, pi, k, a });
   if (state.log.length > LOG_LIMIT) state.log.splice(0, state.log.length - LOG_LIMIT);
 }
 
@@ -500,7 +512,6 @@ export function viewFor(state, viewer) {
   v.players.forEach((p, i) => {
     if (i === viewer) return;
     p.reserved = p.reserved.map(r => (r.blind ? { id: null, blind: true, tier: CARDS[r.id].tier } : r));
-    if (state.phase === 'captains') p.captainOffer = [];
   });
   return v;
 }

@@ -1,7 +1,7 @@
 // Rules tests. Run with: node sim/test.mjs
 import assert from 'node:assert/strict';
 import { COLORS, WILD, TOKEN_TYPES, CARDS, CHARTERS } from '../js/cards.js';
-import { createGame, applyAction, viewFor, score, bonuses, waitingOn, payment } from '../js/engine.js';
+import { createGame, applyAction, viewFor, score, bonuses, waitingOn, payment, captainsLeft } from '../js/engine.js';
 import { botAction, BOT_LEVELS } from '../js/bot.js';
 
 let passed = 0;
@@ -149,10 +149,19 @@ test('captains, events and contracts', () => {
   assert.equal(s.phase, 'captains');
   assert.equal(s.contracts.length, 3);
   assert.ok(s.event);
-  const offers = s.players.flatMap(p => p.captainOffer);
-  assert.equal(new Set(offers).size, 8, 'no captain offered twice');
+  assert.equal(s.captainPool.length, 4, 'one captain per player');
+  assert.equal(new Set(s.captainPool).size, 4, 'all different');
   assert.ok(applyAction(s, 0, { type: 'take', colors: ['ice'] }));
-  for (let i = 0; i < 4; i++) assert.equal(applyAction(s, i, { type: 'pickCaptain', id: s.players[i].captainOffer[1] }), null);
+  // everyone sees the same pool; players pick one at a time, last seat first
+  const order = s.captainOrder;
+  assert.equal(order[3], s.startPlayer, 'start player picks last');
+  assert.ok(applyAction(s, order[1], { type: 'pickCaptain', id: s.captainPool[0] }), 'only the current picker may pick');
+  for (const i of order) {
+    assert.deepEqual(waitingOn(s), [i]);
+    const left = captainsLeft(s);
+    assert.equal(applyAction(s, i, { type: 'pickCaptain', id: left[0] }), null);
+  }
+  assert.equal(new Set(s.players.map(p => p.captain)).size, 4);
   assert.equal(s.phase, 'action');
 });
 

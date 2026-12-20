@@ -51,7 +51,7 @@ export const SHAPES = {
 const STEP = 2;
 export const rel = (c, k) => (c + STEP * k) % 5;
 
-const NAMES = {
+export const NAMES = {
   1: ['Drill Rig', 'Survey Drone', 'Mining Skiff', 'Ore Crawler', 'Claim Beacon',
       'Cargo Hauler', 'Hab Pod', 'Scout Probe', 'Core Sampler'],
   2: ['Refinery', 'Orbital Dock', 'Smelter Array', 'Relay Station', 'Fabricator', 'Mass Driver'],
@@ -125,15 +125,15 @@ export const EVENTS = [
   { id: 'calm', name: 'Quiet Orbit', text: 'Nothing unusual happens.' },
   { id: 'calm2', name: 'Clear Skies', text: 'Nothing unusual happens.' },
   { id: 'solarWind', name: 'Solar Wind', text: 'Tier I cards cost 1 crystal less.' },
-  { id: 'marketCrash', name: 'Market Crash', text: 'Tier II cards cost 1 crystal less.' },
-  { id: 'ionStorm', name: 'Ion Storm', text: 'Nobody can reserve cards.' },
-  { id: 'goldRush', name: 'Stardust Rush', text: 'Reserving gives 2 Stardust instead of 1.' },
-  { id: 'supplySurge', name: 'Supply Surge', text: 'You may take 2 of a colour when the bank has 3 of it.' },
-  { id: 'embargo', name: 'Trade Embargo', text: 'Everyone\'s token limit is 2 lower.' },
-  { id: 'bounty', name: 'Megastructure Bounty', text: 'Tier III cards built now give 1 extra point.' },
+  { id: 'marketCrash', name: 'Refinery Boom', text: 'Building a Tier II card also gives you 1 Stardust.' },
+  { id: 'ionStorm', name: 'Ion Storm', text: 'Nobody can reserve cards, but building a card gives you 1 crystal of its colour.' },
+  { id: 'goldRush', name: 'Stardust Rush', text: 'Reserving gives 2 Stardust instead of 1, plus 1 crystal of the card\'s colour.' },
+  { id: 'supplySurge', name: 'Supply Surge', text: 'Taking 3 different crystals also gives you 1 more of the first colour you picked.' },
+  { id: 'embargo', name: 'Trade Embargo', text: 'Everyone\'s token limit is 1 lower.' },
+  { id: 'bounty', name: 'Megastructure Bounty', text: 'Tier III cards built now give 2 extra points.' },
   { id: 'luckyStrike', name: 'Lucky Strike', text: 'You may take 4 different crystals instead of 3.' },
-  { id: 'charterRush', name: 'Charter Rush', text: 'Charters join players who are 1 bonus short.' },
-  { id: 'meteor', name: 'Meteor Shower', text: 'Taking 2 of a colour also gives 1 Stardust if the bank has it.' },
+  { id: 'charterRush', name: 'Charter Rush', text: 'Two-colour charters join players who are 1 bonus short.' },
+  { id: 'meteor', name: 'Meteor Shower', text: 'Taking 3 or more different crystals also gives 1 Stardust.' },
 ];
 
 export const CONTRACTS = [

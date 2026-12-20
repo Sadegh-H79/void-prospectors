@@ -1,11 +1,12 @@
 // Void Prospectors: app controller. Screens, input handling, and wiring the
 // game host / guest networking to the UI.
 
-import { viewFor, waitingOn } from './engine.js';
+import { viewFor, waitingOn, captainPicker } from './engine.js';
 import { GameHost, loadSavedHost, forgetHost } from './host.js';
 import { HostNet, GuestNet, makeRoomCode, validRoomCode, netAvailable } from './net.js';
 import { SVG_DEFS } from './art.js';
 import * as UI from './ui.js';
+import { t, tErr, applyLang, setLang, getLang } from './i18n.js';
 import * as Anim from './anim.js';
 
 const $ = s => document.querySelector(s);
@@ -36,6 +37,7 @@ store.set('vp-cid', app.cid);
 // ---------- start-up ----------
 
 function init() {
+  applyLang();
   document.body.insertAdjacentHTML('afterbegin', SVG_DEFS);
   const room = new URLSearchParams(location.search).get('room');
   if (validRoomCode(room) && app.onlineOk) {
@@ -206,8 +208,8 @@ function startGuest(code) {
         refresh();
       } else if (msg.t === 'closed') {
         leave();
-        toast('The host ended the game.');
-      } else if (msg.t === 'error') toast(String(msg.msg || 'Something went wrong'));
+        toast(t('hostEnded'));
+      } else if (msg.t === 'error') toast(tErr(String(msg.msg || t('wrong'))));
     },
   });
   app.net.start();
@@ -218,10 +220,10 @@ function startGuest(code) {
 
 function dispatch(action) {
   if (app.role === 'guest') {
-    if (!app.net.send({ t: 'act', a: action })) toast('Not connected to the host yet.');
+    if (!app.net.send({ t: 'act', a: action })) toast(t('notConnected'));
   } else {
     const err = app.host.act(app.seat, action);
-    if (err) toast(err);
+    if (err) toast(tErr(err));
   }
   clearUi();
   refresh();
@@ -264,12 +266,12 @@ function endGame() {
     forgetHost('local');
   }
   leave();
-  toast('Game ended.');
+  toast(t('gameEnded'));
 }
 
 function readName() {
   const v = ($('#name')?.value || '').trim().slice(0, 20);
-  if (!v) { toast('Pick a name first.'); $('#name')?.focus(); return false; }
+  if (!v) { toast(t('pickName')); $('#name')?.focus(); return false; }
   app.name = v;
   store.set('vp-name', v);
   return true;
@@ -297,7 +299,7 @@ const handlers = {
   'add-local': () => app.host?.addHuman({ cid: 'local-' + Math.random().toString(36).slice(2, 8), name: `Player ${app.host.lobby.seats.length + 1}`, local: true }),
   'seat-remove': el => app.host?.removeSeat(+el.dataset.i),
   'seat-up': el => app.host?.moveSeat(+el.dataset.i, -1),
-  start: () => { const err = app.host?.start(); if (err) toast(err); },
+  start: () => { const err = app.host?.start(); if (err) toast(tErr(err)); },
   card: (el, e, hold) => {
     const id = +el.dataset.id;
     app.focus = app.focus?.kind === 'card' && app.focus.id === id && !hold ? null : { kind: 'card', id };
@@ -350,7 +352,17 @@ const handlers = {
   charter: el => { app.modal = null; dispatch({ type: 'charter', id: +el.dataset.id }); },
   'show-results': () => openModal({ kind: 'results' }),
   again: () => { app.modal = null; app.resultsShown = false; app.host?.backToLobby(); },
-  'close-modal': () => { app.modal = null; refresh(); },
+  'close-modal': () => { if (app.modal?.kind === 'captains') app.capDismissed = true; app.modal = null; refresh(); },
+  // Switching language re-renders every screen from scratch.
+  lang: () => {
+    const typed = $('#name')?.value;
+    if (typed != null) app.name = typed;
+    setLang(getLang() === 'fa' ? 'en' : 'fa');
+    app.shell = null;
+    const m = $('#modal');
+    if (m) m.dataset.kind = '';
+    refresh();
+  },
   leave: () => openModal({ kind: 'leave' }),
   'leave-confirm': () => leave(),
   'end-game': () => endGame(),
@@ -437,9 +449,9 @@ window.addEventListener('beforeunload', e => {
 });
 
 async function copy(text) {
-  try { await navigator.clipboard.writeText(text); toast('Invite link copied.'); } catch {
+  try { await navigator.clipboard.writeText(text); toast(t('linkCopied')); } catch {
     const input = $('#invite-link');
-    if (input) { input.select(); toast('Press Ctrl+C (or ⌘C) to copy the link.'); } else toast(text);
+    if (input) { input.select(); toast(t('pressCopy')); } else toast(text);
   }
 }
 
@@ -499,7 +511,7 @@ function refresh() {
     });
     Anim.play(app, snap);
     const mine = app.view.phase !== 'over' && waitingOn(app.view).includes(app.seat);
-    document.title = mine ? '● Your turn · Void Prospectors' : 'Void Prospectors';
+    document.title = mine ? t('titleTurn') : t('title');
     document.body.classList.toggle('my-turn', mine);
   }
   renderModal();
@@ -509,7 +521,8 @@ function autoModals() {
   const v = app.view;
   const me = v.players[app.seat];
   if (app.modal?.kind === 'handoff') return;
-  if (v.phase === 'captains' && me && !me.captain && !app.modal) app.modal = { kind: 'captains', auto: true };
+  if (v.phase !== 'captains') app.capDismissed = false;
+  if (v.phase === 'captains' && me && !me.captain && captainPicker(v) === app.seat && !app.capDismissed && !app.modal) app.modal = { kind: 'captains', auto: true };
   if (v.phase === 'charter' && v.turn === app.seat && !app.modal) app.modal = { kind: 'charters', auto: true };
   if (v.phase === 'over' && !app.resultsShown) { app.resultsShown = true; app.modal = { kind: 'results' }; }
   if (app.modal?.kind === 'captains' && (!me || me.captain || v.phase !== 'captains')) app.modal = null;
@@ -529,7 +542,7 @@ function renderModal() {
   if (!html) { m.hidden = true; m.innerHTML = ''; document.body.classList.remove('modal-open'); return; }
   const same = m.dataset.kind === k && !m.hidden && k === 'rules';
   m.dataset.kind = k;
-  if (!same) m.innerHTML = `<div class="sheet${k === 'handoff' ? ' handoff' : ''}" role="dialog" aria-modal="true">${html}</div>`;
+  if (!same) m.innerHTML = `<div class="sheet${k === 'handoff' ? ' handoff' : ''}" role="dialog" aria-modal="true">${k === 'handoff' ? '' : UI.closeX()}${html}</div>`;
   m.hidden = false;
   document.body.classList.add('modal-open');
 }

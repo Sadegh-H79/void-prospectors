@@ -5,7 +5,7 @@
 import { COLORS, WILD, CARDS, CHARTERS } from './cards.js';
 import {
   bonuses, score, effectiveCost, canAfford, tokenTotal, tokenLimit, reserveLimit,
-  maxDifferent, takeTwoMin, hasAnyMove, charterShortfall,
+  maxDifferent, takeTwoMin, hasAnyMove, charterShortfall, captainsLeft,
 } from './engine.js';
 
 export const BOT_LEVELS = {
@@ -19,7 +19,7 @@ export function botAction(state, pi, opts = {}) {
   const rnd = o.rand || Math.random;
   const p = state.players[pi];
   if (state.phase === 'captains') {
-    const offer = p.captainOffer;
+    const offer = captainsLeft(state);
     const pref = o.captainPref && offer.find(id => o.captainPref.includes(id));
     return { type: 'pickCaptain', id: pref || offer[Math.floor(rnd() * offer.length)] };
   }
@@ -52,7 +52,7 @@ function bonusWorth(state, p, b, color) {
 
 function cardValue(state, p, b, id) {
   const c = CARDS[id];
-  const extra = (c.tier === 3 && state.event === 'bounty' ? 1 : 0);
+  const extra = (c.tier === 3 && state.event === 'bounty' ? 2 : 0);
   return c.points + extra + bonusWorth(state, p, b, c.color);
 }
 
