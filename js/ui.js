@@ -246,7 +246,7 @@ export function boardHtml(app) {
   }).join('')}</div>` : '';
   return `<div class="charters">${charters}</div>
     <div class="market">${tiers}</div>
-    <div class="bank" aria-label="Crystal bank">${bank}</div>
+    <div class="bank-wrap"><div class="bank" aria-label="Crystal bank">${bank}</div></div>
     ${contracts}`;
 }
 
@@ -432,9 +432,18 @@ export function resultsModal(app) {
     <button class="btn" data-act="close-modal">Look at the board</button></div>`;
 }
 
-export function leaveModal() {
-  return `<h2>Leave the game?</h2><p>If you are the host, the game pauses for everyone until you come back to this page. Your game is saved on this device.</p>
+export function leaveModal(app) {
+  if (app.role === 'guest') {
+    return `<h2>Leave the game?</h2><p>You can come back with the invite link while the host keeps the room open.</p>
     <div class="row"><button class="btn primary" data-act="leave-confirm">Leave</button><button class="btn" data-act="close-modal">Stay</button></div>`;
+  }
+  const host = app.role === 'host';
+  return `<h2>Leave the game?</h2>
+    <p><b>Leave for now</b> keeps the game saved on this device so you can resume it later.${host ? ' The game pauses for everyone until you come back.' : ''}</p>
+    <p><b>End the game</b> deletes it for good.${host ? ' Everyone in the room is sent back to the start screen.' : ''}</p>
+    <div class="row"><button class="btn primary" data-act="leave-confirm">Leave for now</button>
+    <button class="btn danger" data-act="end-game">End the game</button>
+    <button class="btn ghost" data-act="close-modal">Stay</button></div>`;
 }
 
 export function handoffModal(name) {

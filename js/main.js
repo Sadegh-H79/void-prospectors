@@ -204,6 +204,9 @@ function startGuest(code) {
         app.view = msg.view && Array.isArray(msg.view.players) ? msg.view : null;
         setScreen(app.view ? 'game' : 'lobby');
         refresh();
+      } else if (msg.t === 'closed') {
+        leave();
+        toast('The host ended the game.');
       } else if (msg.t === 'error') toast(String(msg.msg || 'Something went wrong'));
     },
   });
@@ -245,6 +248,23 @@ function leave() {
   const last = store.get('vp-last-room');
   app.resume = validRoomCode(last) && loadSavedHost(last)?.lobby && app.onlineOk ? last : null;
   refresh();
+}
+
+// Close the session for good: delete the saved game and, when hosting, tell
+// everyone in the room before closing the connection.
+function endGame() {
+  if (app.role === 'host') {
+    const net = app.net;
+    for (const connId of app.cid2conn.values()) net?.send(connId, { t: 'closed' });
+    app.net = null;
+    setTimeout(() => net?.close(), 600);
+    forgetHost(app.code);
+    if (store.get('vp-last-room') === app.code) store.del('vp-last-room');
+  } else if (app.role === 'local') {
+    forgetHost('local');
+  }
+  leave();
+  toast('Game ended.');
 }
 
 function readName() {
@@ -333,6 +353,7 @@ const handlers = {
   'close-modal': () => { app.modal = null; refresh(); },
   leave: () => openModal({ kind: 'leave' }),
   'leave-confirm': () => leave(),
+  'end-game': () => endGame(),
   autopilot: el => {
     const i = +el.dataset.i;
     app.host?.setAutopilot(i, !app.host.lobby.seats[i].autopilot);
@@ -503,7 +524,7 @@ function renderModal() {
   else if (k === 'captains' && app.view) html = UI.captainsModal(app);
   else if (k === 'charters' && app.view) html = UI.chartersModal(app);
   else if (k === 'results' && app.view) html = UI.resultsModal(app);
-  else if (k === 'leave') html = UI.leaveModal();
+  else if (k === 'leave') html = UI.leaveModal(app);
   else if (k === 'handoff') html = UI.handoffModal(app.modal.name);
   if (!html) { m.hidden = true; m.innerHTML = ''; document.body.classList.remove('modal-open'); return; }
   const same = m.dataset.kind === k && !m.hidden && k === 'rules';
