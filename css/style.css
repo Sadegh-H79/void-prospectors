@@ -10,7 +10,8 @@
   --gold: #ffcc4d;
   --accent: #6ee0ff;
   --ice: #bfeeff; --plasma: #4f8dff; --verdite: #36d690; --ferrite: #ff6352; --void: #b480ff; --stardust: #ffcc4d;
-  --cw: clamp(74px, 8.6vw, 116px);
+  /* cards shrink on short screens so the bank under the market stays above the dock */
+  --cw: max(70px, min(clamp(74px, 8.6vw, 116px), calc((100vh - 430px) / 4.2)));
   --radius: 12px;
   --title: 'Chakra Petch', 'Inter', system-ui, sans-serif;
 }
@@ -125,25 +126,38 @@ input.seat-name { min-height: 36px; padding: 6px 10px; }
 .chip.net:not(.s-online) { color: #ffb4a8; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(255, 204, 77, .15); } }
 .spacer { flex: 1; }
+.btn.assist.on { background: var(--gold); color: #1d1500; border-color: transparent; font-weight: 700; }
+.btn.assist.on:hover { background: #ffd877; }
 
 .table { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 320px); gap: 16px; padding: 16px; align-items: start; max-width: 1500px; width: 100%; margin: 0 auto; }
 .board { display: grid; gap: 14px; }
-.charters { display: flex; gap: 10px; flex-wrap: wrap; }
+.charters { display: flex; gap: 8px; flex-wrap: wrap; }
 .charter {
-  width: calc(var(--cw) * 1.05); padding: 8px; border-radius: 12px; display: grid; gap: 4px; text-align: left; color: var(--ink);
+  width: max-content; padding: 6px 7px; border-radius: 10px; display: grid; gap: 3px; text-align: left; color: var(--ink);
   background: linear-gradient(160deg, #2b2252, #17122e); border: 1px solid rgba(255, 204, 77, .35); font: inherit;
 }
+.charter .chead svg { width: 26px; height: 26px; }
+.charters .chname { display: none; }
 .charter.pick { cursor: pointer; width: 150px; }
+.charter.pick .chead svg { width: 34px; height: 34px; }
 .charter.pick:hover { border-color: var(--gold); }
 .chead { display: flex; justify-content: space-between; align-items: center; }
-.charter .pts { font-family: var(--title); font-size: 22px; color: var(--gold); }
+.charter .pts { font-family: var(--title); font-size: 19px; color: var(--gold); }
 .chname { font-size: 11px; color: var(--dim); line-height: 1.2; min-height: 2.4em; }
-.reqs { display: flex; gap: 4px; flex-wrap: wrap; }
-.req { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; padding: 1px 5px 1px 2px; border-radius: 6px; background: rgba(0, 0, 0, .3); }
-.req.done { background: rgba(54, 214, 144, .2); }
+.reqs { display: flex; gap: 3px; flex-wrap: nowrap; }
+/* A charter needs built cards, not tokens: each requirement is a tiny card in its colour. */
+.req {
+  --rc: var(--ink); width: 18px; height: 25px; border-radius: 4px; display: grid; justify-items: center; align-content: center; gap: 0;
+  border: 1.5px solid var(--rc); background: color-mix(in srgb, var(--rc) 22%, #120f27); position: relative;
+}
+.req .gem { width: 10px; height: 10px; }
+.req b { font: 800 12px/1 Inter, sans-serif; color: var(--rc); }
+.req.done { box-shadow: 0 0 0 1.5px var(--verdite); }
+.req.done::after { content: '✓'; position: absolute; top: -7px; right: -6px; font: 700 9px/12px Inter, sans-serif; width: 12px; height: 12px; border-radius: 6px; background: var(--verdite); color: #0d0b1e; text-align: center; }
+.req.c-ice, .lc-ice { --rc: var(--ice); } .req.c-plasma, .lc-plasma { --rc: #78a8ff; } .req.c-verdite, .lc-verdite { --rc: var(--verdite); }
+.req.c-ferrite, .lc-ferrite { --rc: var(--ferrite); } .req.c-void, .lc-void { --rc: var(--void); } .lc-stardust { --rc: var(--stardust); }
 
-.market-wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; }
-.bank { display: grid; gap: 8px; padding: 10px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
+.bank { display: flex; gap: 12px; padding: 10px 14px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); justify-self: start; }
 .token {
   position: relative; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
   background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .16), rgba(0, 0, 0, .35)); border: 2px solid rgba(255, 255, 255, .12); color: var(--ink); padding: 0;
@@ -154,6 +168,8 @@ input.seat-name { min-height: 36px; padding: 6px 10px; }
 .token:disabled { cursor: default; }
 .bank .token:disabled .gem { opacity: .55; }
 .token.selected { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 204, 77, .35); }
+.token.selected.s2 { box-shadow: 0 0 0 3px rgba(255, 204, 77, .35), 0 0 0 7px rgba(255, 204, 77, .18); }
+.token, .card { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .tk-ice { border-color: rgba(191, 238, 255, .3); } .tk-plasma { border-color: rgba(79, 141, 255, .35); }
 .tk-verdite { border-color: rgba(54, 214, 144, .35); } .tk-ferrite { border-color: rgba(255, 99, 82, .35); }
 .tk-void { border-color: rgba(180, 128, 255, .35); } .tk-stardust { border-color: rgba(255, 204, 77, .45); }
@@ -176,17 +192,22 @@ button.card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0, 
 .card.focused { transform: translateY(-4px); box-shadow: 0 0 0 3px var(--accent), 0 10px 24px rgba(0, 0, 0, .5); }
 .ctop { display: flex; justify-content: space-between; align-items: center; min-height: 26px; }
 .card .pts { font-family: var(--title); font-weight: 700; font-size: calc(var(--cw) * .24); line-height: 1; text-shadow: 0 2px 4px rgba(0, 0, 0, .6); }
-.card .art { width: 100%; flex: 1; min-height: 0; border-radius: 8px; display: block; }
+.cbody { position: relative; flex: 1; min-height: 0; display: flex; }
+.card .art { width: 100%; height: 100%; min-height: 0; border-radius: 8px; display: block; }
 .cname { font-size: 10px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cost { display: flex; flex-wrap: wrap; gap: 2px; }
+.cost { position: absolute; left: 0; bottom: 0; display: flex; flex-direction: column-reverse; flex-wrap: wrap-reverse; align-items: flex-start; align-content: flex-start; gap: 2px; max-height: 100%; }
 .pip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 4px 1px 2px; border-radius: 6px; background: rgba(0, 0, 0, .45); }
 .pip b { font-size: 12px; font-weight: 800; color: #fff; line-height: 1; }
-.pip.covered { opacity: .55; }
+.pip.covered { opacity: .45; }
+.pip.covered b { color: var(--verdite); }
+.pip.reduced b { color: var(--gold); }
 .card.back { display: grid; place-items: center; background: repeating-linear-gradient(135deg, #1d1740 0 8px, #241d4e 8px 16px); }
 .card.back.t2 { background: repeating-linear-gradient(135deg, #17284a 0 8px, #1d3260 8px 16px); }
 .card.back.t3 { background: repeating-linear-gradient(135deg, #3a1d47 0 8px, #4a2459 8px 16px); }
 .tier-mark { font-family: var(--title); font-weight: 700; font-size: calc(var(--cw) * .32); color: rgba(255, 255, 255, .85); }
-.card .left { position: absolute; bottom: 6px; right: 8px; font-size: 12px; color: var(--dim); }
+.card.back { --tc: #a99bff; } .card.back.t2 { --tc: #6fb0ff; } .card.back.t3 { --tc: #e58bff; }
+.card.back .tier-mark { color: var(--tc); }
+.card .left { position: absolute; bottom: 6px; right: 6px; font: 800 12px/18px Inter, sans-serif; min-width: 20px; padding: 0 5px; text-align: center; border-radius: 9px; color: var(--tc); background: rgba(0, 0, 0, .45); border: 1px solid color-mix(in srgb, var(--tc) 55%, transparent); }
 .card.mini { --cw: 62px; padding: 4px; aspect-ratio: 5 / 6; }
 .card.mini .cname { display: none; }
 .card.mini .pts { font-size: 15px; }
@@ -230,8 +251,10 @@ button.card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0, 
 .feed { padding: 10px 12px; display: grid; gap: 6px; }
 .log { max-height: 260px; overflow: auto; font-size: 13px; color: var(--dim); }
 .log p { margin: 0 0 4px; overflow-wrap: anywhere; }
-.log p.mine { color: var(--ink); }
+.log p.mine { display: block; color: var(--ink); }
 .log p.chatline { color: var(--accent); }
+.log .lc { color: var(--rc); font-weight: 600; }
+.limit.full, .pl-meta .full { color: var(--ferrite); font-weight: 700; }
 .feed .chat input { min-height: 38px; padding: 6px 10px; font-size: 14px; }
 .feed .chat .btn { min-height: 38px; padding: 6px 12px; }
 
@@ -290,8 +313,7 @@ body.modal-open { overflow: hidden; }
 @media (max-width: 720px) {
   :root { --cw: calc((100vw - 32px - 4 * 7px) / 5); }
   .table { padding: 10px; }
-  .market-wrap { grid-template-columns: minmax(0, 1fr); }
-  .bank { grid-template-columns: repeat(6, 1fr); justify-items: center; padding: 8px; }
+  .bank { display: grid; grid-template-columns: repeat(6, 1fr); justify-items: center; justify-self: stretch; padding: 8px; }
   .token { width: 50px; height: 50px; }
   .token .gem { width: 28px; height: 28px; }
   .tier, .slots { gap: 7px; }
@@ -307,7 +329,7 @@ body.modal-open { overflow: hidden; }
   .token.small .gem { width: 24px; height: 24px; }
   .myscore b { font-size: 26px; }
   .charters { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; }
-  .charter { flex: none; width: 112px; scroll-snap-align: start; }
+  .charter { flex: none; scroll-snap-align: start; }
   .chname { display: none; }
   .top .chip:nth-child(4) { display: none; }
   .top .btn.small { min-height: 32px; padding: 6px 9px; }
@@ -379,8 +401,7 @@ body.modal-open { overflow: hidden; }
   .top .btn.small { min-height: 30px; padding: 5px 9px; }
   .table { padding: 10px 12px 10px max(12px, env(safe-area-inset-left)); gap: 12px; }
   .board { gap: 10px; }
-  .market-wrap { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .bank { grid-template-columns: repeat(6, auto); justify-content: start; gap: 10px; padding: 6px 10px; justify-self: start; }
+  .bank { gap: 10px; padding: 6px 10px; }
   .token { width: 44px; height: 44px; }
   .token .gem { width: 24px; height: 24px; }
   .token .n { min-width: 20px; height: 20px; font-size: 11px; line-height: 18px; }
@@ -391,7 +412,6 @@ body.modal-open { overflow: hidden; }
   .pip { padding: 0 2px 0 1px; gap: 1px; }
   .pip .gem { width: 11px; height: 11px; }
   .pip b { font-size: 10px; }
-  .charter { width: 104px; }
   .chname { display: none; }
   .side { position: static; }
   .dock {

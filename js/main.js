@@ -24,6 +24,7 @@ const app = {
   name: store.get('vp-name') || '',
   seat: -1, lobby: null, view: null, status: 'local',
   sel: [], focus: null, discard: {}, modal: null,
+  assist: store.get('vp-assist') === '1',
   onlineOk: netAvailable() && !inFrame,
   joinCode: null, resume: null, link: '',
   shell: null, resultsShown: false, lastActing: null,
@@ -276,26 +277,35 @@ const handlers = {
   'seat-remove': el => app.host?.removeSeat(+el.dataset.i),
   'seat-up': el => app.host?.moveSeat(+el.dataset.i, -1),
   start: () => { const err = app.host?.start(); if (err) toast(err); },
-  card: el => {
+  card: (el, e, hold) => {
     const id = +el.dataset.id;
-    app.focus = app.focus?.kind === 'card' && app.focus.id === id ? null : { kind: 'card', id };
+    app.focus = app.focus?.kind === 'card' && app.focus.id === id && !hold ? null : { kind: 'card', id };
     app.sel = [];
     refresh();
   },
-  deck: el => {
+  deck: (el, e, hold) => {
     const tier = +el.dataset.tier;
-    app.focus = app.focus?.kind === 'deck' && app.focus.tier === tier ? null : { kind: 'deck', tier };
+    app.focus = app.focus?.kind === 'deck' && app.focus.tier === tier && !hold ? null : { kind: 'deck', tier };
     app.sel = [];
     refresh();
   },
+  // Tapping a picked colour again puts it back, unless it is the only colour
+  // picked and the bank allows taking 2: then the second tap takes 2 and the
+  // third tap puts both back.
   bank: el => {
     const v = app.view, me = v?.players[app.seat];
     const c = el.dataset.c;
-    if (!me || !UI.canAddToken(v, me, app.sel, c)) return;
-    app.sel.push(c);
+    if (!me) return;
+    const picked = app.sel.filter(x => x === c).length;
+    if (picked && !(picked === 1 && app.sel.length === 1 && UI.canAddToken(v, me, app.sel, c))) {
+      app.sel = app.sel.filter(x => x !== c);
+    } else if (UI.canAddToken(v, me, app.sel, c)) {
+      app.sel.push(c);
+    } else return;
     app.focus = null;
     refresh();
   },
+  assist: () => { app.assist = !app.assist; store.set('vp-assist', app.assist ? '1' : '0'); refresh(); },
   take: () => dispatch({ type: 'take', colors: app.sel.slice() }),
   'clear-sel': () => { app.sel = []; refresh(); },
   unfocus: () => { app.focus = null; refresh(); },
@@ -330,9 +340,38 @@ const handlers = {
 
 function openModal(m) { app.modal = m; refresh(); }
 
+// Phones: holding a finger on a card (or token) used to do nothing, because the
+// browser turns a long press into a context menu or text selection instead of
+// a click. Treat a long press as a tap that always selects.
+const HOLD_ACTS = new Set(['card', 'deck', 'bank', 'mytoken']);
+const HOLD_MS = 450;
+let hold = null;
+let swallowClick = 0;
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') return;
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled || !HOLD_ACTS.has(el.dataset.act)) return;
+  clearTimeout(hold?.timer);
+  hold = { el, x: e.clientX, y: e.clientY, timer: setTimeout(() => {
+    hold = null;
+    swallowClick = Date.now() + 800;
+    handlers[el.dataset.act](el, null, true);
+  }, HOLD_MS) };
+});
+const cancelHold = () => { if (hold) { clearTimeout(hold.timer); hold = null; } };
+document.addEventListener('pointermove', e => {
+  if (hold && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 12) cancelHold();
+});
+document.addEventListener('pointerup', cancelHold);
+document.addEventListener('pointercancel', cancelHold);
+document.addEventListener('contextmenu', e => {
+  if (e.target.closest('[data-act]') && HOLD_ACTS.has(e.target.closest('[data-act]').dataset.act)) e.preventDefault();
+});
+
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (!el || el.disabled) return;
+  if (Date.now() < swallowClick && HOLD_ACTS.has(el.dataset.act)) { swallowClick = 0; return; }
   if (el.tagName === 'SELECT' || el.tagName === 'INPUT') return;
   const fn = handlers[el.dataset.act];
   if (!fn) return;

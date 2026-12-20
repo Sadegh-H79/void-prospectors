@@ -15,11 +15,20 @@ const cname = c => COLOR_INFO[c].name;
 
 // ---------- small pieces ----------
 
+// need: what you still have to pay for each colour (assist mode or the focus panel).
+// Colours you already fully cover are dimmed; reduced ones show the smaller number.
 function costPips(cost, need) {
   return COLORS.filter(c => cost[c] > 0).map(c => {
-    const covered = need && need[c] < cost[c];
-    return `<span class="pip${covered ? ' covered' : ''}" title="${cname(c)}">${gem(c, 13)}<b>${need ? need[c] : cost[c]}</b></span>`;
+    const n = need ? need[c] : cost[c];
+    const cls = need && n <= 0 ? ' covered' : need && n < cost[c] ? ' reduced' : '';
+    return `<span class="pip${cls}" title="${cname(c)}">${gem(c, 13)}<b>${need && n <= 0 ? '✓' : n}</b></span>`;
   }).join('');
+}
+
+// Assist mode: what is left to collect for a card after your bonuses and tokens.
+export function assistNeed(v, me, card) {
+  const eff = effectiveCost(v, me, card);
+  return Object.fromEntries(COLORS.map(c => [c, Math.max(0, eff[c] - me.tokens[c])]));
 }
 
 export function cardHtml(card, opts = {}) {
@@ -32,16 +41,15 @@ export function cardHtml(card, opts = {}) {
   const label = `${card.name}, Tier ${ROMAN[card.tier]}, ${card.points} points, gives ${cname(card.color)}. Costs ${COLORS.filter(c => card.cost[c]).map(c => `${card.cost[c]} ${cname(c)}`).join(', ')}`;
   return `<${tag} class="${cls.join(' ')}" ${opts.static ? '' : `data-act="${opts.act || 'card'}" data-id="${card.id}"`} aria-label="${esc(label)}" title="${esc(label)}">
     <div class="ctop"><span class="pts">${card.points || ''}</span><span class="bonus">${gem(card.color, opts.mini ? 16 : 26)}</span></div>
-    ${opts.mini ? '' : cardArt(card)}
+    <div class="cbody">${opts.mini ? '' : cardArt(card)}<div class="cost">${costPips(card.cost, opts.need)}</div></div>
     <div class="cname">${esc(card.name)}</div>
-    <div class="cost">${costPips(card.cost, opts.need)}</div>
   </${tag}>`;
 }
 
 function cardBack(tier, count, opts = {}) {
   const tag = opts.static ? 'div' : 'button';
   return `<${tag} class="card back t${tier}${opts.mini ? ' mini' : ''}${opts.focused ? ' focused' : ''}" ${opts.static ? '' : `data-act="deck" data-tier="${tier}"`} aria-label="Tier ${ROMAN[tier]} deck, ${count ?? ''} cards left">
-    <span class="tier-mark">${ROMAN[tier]}</span>${count != null ? `<span class="left">${count}</span>` : ''}
+    <span class="tier-mark">${ROMAN[tier]}</span>${count != null ? `<span class="left" title="Cards left">${count}</span>` : ''}
   </${tag}>`;
 }
 
@@ -49,10 +57,10 @@ function charterHtml(ch, me, opts = {}) {
   const b = me ? bonuses(me) : null;
   const reqs = COLORS.filter(c => ch.req[c] > 0).map(c => {
     const done = b && b[c] >= ch.req[c];
-    return `<span class="req${done ? ' done' : ''}">${gem(c, 16)}<b>${ch.req[c]}</b></span>`;
+    return `<span class="req c-${c}${done ? ' done' : ''}" title="${ch.req[c]} ${cname(c)} cards">${gem(c, 10)}<b>${ch.req[c]}</b></span>`;
   }).join('');
   const tag = opts.pick ? 'button' : 'div';
-  return `<${tag} class="charter${opts.pick ? ' pick' : ''}" ${opts.pick ? `data-act="charter" data-id="${ch.id}"` : ''} title="${esc(ch.name)}: ${ch.points} points">
+  return `<${tag} class="charter${opts.pick ? ' pick' : ''}" ${opts.pick ? `data-act="charter" data-id="${ch.id}"` : ''} title="${esc(ch.name)}: ${ch.points} points. Needs cards you own (bonuses), not tokens.">
     <div class="chead">${charterArt(ch.id)}<span class="pts">${ch.points}</span></div>
     <div class="chname">${esc(ch.name)}</div>
     <div class="reqs">${reqs}</div>
@@ -61,8 +69,9 @@ function charterHtml(ch, me, opts = {}) {
 
 function tokenPile(c, n, opts = {}) {
   const dis = opts.disabled ? ' disabled' : '';
+  const label = opts.selected ? `${cname(c)}: ${n} left, ${opts.selected} picked. Tap to put back` : `${cname(c)}: ${n}`;
   const sel = opts.selected ? ` selected s${opts.selected}` : '';
-  return `<button class="token tk-${c}${sel}" data-act="${opts.act || 'bank'}" data-c="${c}"${dis} aria-label="${cname(c)}: ${n}">
+  return `<button class="token tk-${c}${sel}" data-act="${opts.act || 'bank'}" data-c="${c}"${dis} aria-label="${label}">
     ${gem(c, opts.size || 38)}<span class="n">${n}</span></button>`;
 }
 
@@ -207,6 +216,7 @@ export function topHtml(app) {
     <span class="spacer"></span>
     ${app.role !== 'local' ? `<span class="chip net s-${esc(app.status)}">${app.status === 'online' ? 'Online' : esc(statusText(app))}</span>` : ''}
     ${app.role !== 'local' ? '<button class="btn small" data-act="copy-link">Invite link</button>' : ''}
+    <button class="btn small assist${app.assist ? ' on' : ''}" data-act="assist" aria-pressed="${app.assist ? 'true' : 'false'}" title="Show only what you still need for each card">Assist</button>
     <button class="btn small" data-act="rules">Rules</button>
     <button class="btn small" data-act="leave">Leave</button>`;
 }
@@ -221,13 +231,14 @@ export function boardHtml(app) {
       <div class="slots">${v.market[t].map(id => id == null ? cardHtml(null) : cardHtml(CARDS[id], {
         affordable: myTurn && me && payment(v, me, CARDS[id]),
         focused: app.focus?.kind === 'card' && app.focus.id === id,
+        need: app.assist && me ? assistNeed(v, me, CARDS[id]) : null,
       })).join('')}</div></div>`).join('');
   const sel = app.sel;
   const bank = TOKEN_TYPES.map(c => {
     const count = sel.filter(x => x === c).length;
     return tokenPile(c, v.bank[c] - count, {
       selected: count || 0,
-      disabled: c === WILD || !myTurn || !canAddToken(v, me, sel, c),
+      disabled: c === WILD || !myTurn || (!count && !canAddToken(v, me, sel, c)),
     });
   }).join('');
   const contracts = v.contracts?.length ? `<div class="contracts"><h4>Contracts</h4>${v.contracts.map(k => {
@@ -235,10 +246,8 @@ export function boardHtml(app) {
     return `<div class="contract${k.owner != null ? ' done' : ''}"><b>${esc(d.name)}</b> <span class="pts">+${d.points}</span><br><span>${esc(d.text)}</span>${k.owner != null ? `<em>${esc(v.players[k.owner].name)}</em>` : ''}</div>`;
   }).join('')}</div>` : '';
   return `<div class="charters">${charters}</div>
-    <div class="market-wrap">
-      <div class="bank" aria-label="Crystal bank">${bank}</div>
-      <div class="market">${tiers}</div>
-    </div>
+    <div class="market">${tiers}</div>
+    <div class="bank" aria-label="Crystal bank">${bank}</div>
     ${contracts}`;
 }
 
@@ -270,7 +279,7 @@ export function playersHtml(app) {
         <span role="rowheader" class="lab">Tokens</span>${TOKEN_TYPES.map(c => `<i title="${cname(c)} tokens">${p.tokens[c] || '·'}</i>`).join('')}
       </div>
       <div class="pl-meta">
-        <span title="Tokens held">${tokenTotal(p)}/${tokenLimit(v, p)} tokens</span>
+        <span title="Tokens held"${tokenTotal(p) >= tokenLimit(v, p) ? ' class="full"' : ''}>${tokenTotal(p)}/${tokenLimit(v, p)} tokens</span>
         <span>${p.cards.length} cards</span>
         ${p.reserved.length ? `<span>${p.reserved.length} reserved</span>` : ''}
         ${p.charters.length ? `<span class="gold">${p.charters.length} charter${p.charters.length > 1 ? 's' : ''}</span>` : ''}
@@ -282,9 +291,33 @@ export function playersHtml(app) {
   }).join('');
 }
 
+// Log lines are plain text from the engine. Colour every crystal word and card
+// name in its crystal colour. Player names are cut out first so a player called
+// "Ice" doesn't turn blue.
+const CARD_COLOR = new Map(CARDS.map(c => [c.name, c.color]));
+const WORD_COLOR = new Map(TOKEN_TYPES.map(c => [c, c]));
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const LOG_RE = new RegExp(`\\b(${[...[...CARD_COLOR.keys()].sort((a, b) => b.length - a.length), ...WORD_COLOR.keys()].map(reEsc).join('|')})\\b`, 'g');
+
+function colorLog(text, names) {
+  const parts = [text];
+  for (const n of names.filter(Boolean).sort((a, b) => b.length - a.length)) {
+    for (let i = parts.length - 1; i >= 0; i -= 2) {
+      const bits = parts[i].split(n);
+      if (bits.length > 1) parts.splice(i, 1, ...bits.flatMap((b, k) => (k ? [n, b] : [b])));
+    }
+  }
+  return parts.map((s, i) => (i % 2 ? esc(s) : s.split(LOG_RE).map((w, k) => {
+    if (!(k % 2)) return esc(w);
+    const c = CARD_COLOR.get(w) || WORD_COLOR.get(w);
+    return `<span class="lc lc-${c}">${esc(w)}</span>`;
+  }).join(''))).join('');
+}
+
 export function logHtml(app) {
   const v = app.view;
-  return v.log.slice(-40).map(l => `<p${l.pi === app.seat ? ' class="mine"' : ''}>${esc(l.text)}</p>`).join('');
+  const names = v.players.map(p => p.name);
+  return v.log.slice(-40).map(l => `<p${l.pi === app.seat ? ' class="mine"' : ''}>${colorLog(l.text, names)}</p>`).join('');
 }
 
 // The dock: your own resources plus the action panel.
@@ -299,10 +332,10 @@ export function dockHtml(app) {
       return `<button class="token small tk-${c}${d ? ' selected' : ''}" data-act="mytoken" data-c="${c}" ${v.phase === 'discard' && v.turn === app.seat && me.tokens[c] - d > 0 ? '' : 'disabled'} aria-label="${cname(c)}: ${me.tokens[c]} tokens, ${c === WILD ? 0 : b[c]} bonus">
         ${gem(c, 30)}<span class="n">${me.tokens[c] - d}</span>${c !== WILD ? `<span class="bon" title="Bonus">+${b[c]}</span>` : ''}</button>`;
     }).join('')}
-      <span class="limit">${tokenTotal(me)}/${tokenLimit(v, me)}</span>
+      <span class="limit${tokenTotal(me) >= tokenLimit(v, me) ? ' full' : ''}" title="Tokens held / limit">${tokenTotal(me)}/${tokenLimit(v, me)}</span>
     </div>
     <div class="myres">
-      ${me.reserved.map(r => cardHtml(CARDS[r.id], { mini: true, act: 'card', affordable: v.turn === app.seat && v.phase === 'action' && payment(v, me, CARDS[r.id]), focused: app.focus?.kind === 'card' && app.focus.id === r.id })).join('')}
+      ${me.reserved.map(r => cardHtml(CARDS[r.id], { mini: true, act: 'card', affordable: v.turn === app.seat && v.phase === 'action' && payment(v, me, CARDS[r.id]), focused: app.focus?.kind === 'card' && app.focus.id === r.id, need: app.assist ? assistNeed(v, me, CARDS[r.id]) : null })).join('')}
       ${me.reserved.length < reserveLimit(v, me) || v.event === 'ionStorm' ? `<span class="hint small">Reserved ${me.reserved.length}/${reserveLimit(v, me) || (me.captain === 'salvager' ? 4 : 3)}</span>` : ''}
     </div>
     <div class="myscore"><b>${score(v, me)}</b><span>points</span>${me.captain ? `<span class="cap" title="${esc(captainDef(me.captain).text)}">${esc(captainDef(me.captain).name)}</span>` : ''}</div>
@@ -334,7 +367,7 @@ function actionHtml(app, v, me) {
     const canRes = !own && me.reserved.length < reserveLimit(v, me);
     const payTxt = pay ? TOKEN_TYPES.filter(c => pay[c]).map(c => `${gem(c, 16)}${pay[c]}`).join(' ') || 'nothing' : '';
     const short = pay ? 0 : COLORS.reduce((s, c) => s + Math.max(0, need[c] - me.tokens[c]), 0) - me.tokens[WILD];
-    return `<div class="focus">${cardHtml(card, { static: true, need })}
+    return `<div class="focus">${cardHtml(card, { static: true, need: app.assist ? assistNeed(v, me, card) : need })}
       <div class="focus-info">
         <p><b>${esc(card.name)}</b> · ${card.points} pts · gives ${gem(card.color, 16)} ${cname(card.color)}</p>
         <p class="hint">${pay ? `You pay ${payTxt}` : `You are ${short} crystal${short > 1 ? 's' : ''} short.`}</p>
@@ -360,7 +393,7 @@ function actionHtml(app, v, me) {
   if (app.sel.length) {
     return `<p>Take ${app.sel.map(c => gem(c, 22)).join(' ')}?</p>
       <div class="row"><button class="btn primary" data-act="take">Take crystals</button><button class="btn" data-act="clear-sel">Clear</button></div>
-      <p class="hint">${app.sel.length === 1 ? (v.bank[app.sel[0]] >= takeTwoMin(v, me) ? 'Tap the same colour again to take 2, or pick other colours.' : 'Pick up to ' + (maxDifferent(v, me) - 1) + ' more different colours.') : ''}</p>`;
+      <p class="hint">${app.sel.length === 1 ? (v.bank[app.sel[0]] >= takeTwoMin(v, me) ? 'Tap the same colour again to take 2, or pick other colours.' : 'Pick up to ' + (maxDifferent(v, me) - 1) + ' more different colours. Tap a picked colour to put it back.') : app.sel[0] === app.sel[1] ? 'Tap it a third time to put both back.' : 'Tap a picked colour to put it back.'}</p>`;
   }
   const noMove = !COLORS.some(c => v.bank[c] > 0) && me.reserved.length >= reserveLimit(v, me);
   return `<p><b>Your turn.</b> Take crystals from the bank, or tap a card to build or reserve it.</p>
