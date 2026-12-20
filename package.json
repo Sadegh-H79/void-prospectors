@@ -1,0 +1,13 @@
+{
+  "name": "void-prospectors",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Online space-mining engine-building card game for 2-4 players",
+  "scripts": {
+    "sim": "node sim/balance.mjs 3000 none",
+    "sim:all": "node sim/balance.mjs 3000 all",
+    "test": "node sim/test.mjs",
+    "serve": "npx --yes serve -l 8080 ."
+  }
+}

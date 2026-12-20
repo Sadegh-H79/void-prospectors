@@ -1,0 +1,157 @@
+# Balance notes
+
+Everything in Void Prospectors is original: the card costs, the charters, the captains, the events and the contracts. To keep the tight, fair feel of the classic engine-building gem games, the set was built on two rules and then tuned with simulation.
+
+**Built-in symmetry.** Each card "shape" (a points value and a cost pattern) is printed once in each of the five crystal colours, rotated round the colour wheel. So every colour has exactly the same cards and is spent exactly as often. The same goes for charters. The test suite checks this.
+
+**Simulation.** `sim/balance.mjs` plays thousands of games between heuristic bots and reports how often each card shape is bought, how much buying it is linked with winning, how often each charter kind is claimed, how each seat and each captain does, and how long games last. Every change below was made because a run showed a problem, then checked again with 6,000 to 9,000 fresh games.
+
+What the tuning changed, in short:
+
+- Tier II and III costs were raised and one Tier I point card was removed, because the first draft let players race to 15 points with about 9 cards and charters almost never came into play.
+- Charter requirements were lowered (3+3, 3+2+2, 3+2+2+2) so all three kinds get claimed and they make up about 10% of points.
+- The two Tier II 1-point cards were made cheaper because winners were buying them less than their fair share.
+- Captains went through seven rounds. The first versions ranged from 0.5x to 2.2x a fair win rate; all eight now sit between 1.01x and 1.16x.
+- Cosmic Events originally changed at the start of each round, which handed the start player first use of every event (54% win rate in 2-player games). Events now last players + 1 turns so the first player to meet each one rotates; seat win rates went back to even.
+- Contracts that bots claimed almost automatically (6 Tier II cards was 4 at first) or almost never (Magnate, Specialist) were adjusted, and one contract that rewarded hoarding was dropped.
+
+## Caveats
+
+The bots are decent greedy players, not experts. They reserve less than strong human players and don't plan several turns ahead, so the numbers are a strong sanity check rather than proof. Cards with a high "winEdge" in Tier III are expected: they are bought by whoever already has the strongest engine. If something feels off at the table, change the `SHAPES` table in `js/cards.js` and rerun the simulator.
+
+## The card set
+
+Offsets are steps round the colour wheel, so each shape exists in all five colours.
+
+### Tier I (9 shapes × 5 colours = 45 cards)
+
+| # | Points | Cost | Example (Ferrite card) |
+| --- | --- | --- | --- |
+| 0 | 0 | 4 crystals: 1+1+1+1 | 1 ice, 1 plasma, 1 verdite, 1 void |
+| 1 | 0 | 4 crystals: 2+1+1 | 2 ice, 1 plasma, 1 verdite |
+| 2 | 0 | 3 crystals: 2+1 | 2 verdite, 1 void |
+| 3 | 0 | 3 crystals: 3 | 3 plasma |
+| 4 | 0 | 3 crystals: 1+1+1 | 1 ice, 1 ferrite, 1 void |
+| 5 | 0 | 4 crystals: 2+2 | 2 plasma, 2 verdite |
+| 6 | 0 | 5 crystals: 2+1+1+1 | 1 ice, 1 plasma, 1 verdite, 2 void |
+| 7 | 1 | 4 crystals: 3+1 | 1 ferrite, 3 void |
+| 8 | 0 | 4 crystals: 2+2 | 2 ice, 2 verdite |
+
+### Tier II (6 shapes × 5 colours = 30 cards)
+
+| # | Points | Cost | Example (Ferrite card) |
+| --- | --- | --- | --- |
+| 0 | 1 | 6 crystals: 2+2+2 | 2 ice, 2 plasma, 2 void |
+| 1 | 1 | 6 crystals: 2+2+2 | 2 verdite, 2 ferrite, 2 void |
+| 2 | 2 | 7 crystals: 4+3 | 4 ice, 3 plasma |
+| 3 | 2 | 8 crystals: 4+3+1 | 4 verdite, 1 ferrite, 3 void |
+| 4 | 2 | 7 crystals: 5+2 | 2 ice, 5 void |
+| 5 | 3 | 7 crystals: 5+2 | 2 verdite, 5 ferrite |
+
+### Tier III (4 shapes × 5 colours = 20 cards)
+
+| # | Points | Cost | Example (Ferrite card) |
+| --- | --- | --- | --- |
+| 0 | 3 | 13 crystals: 4+3+3+3 | 3 ice, 3 plasma, 3 verdite, 4 void |
+| 1 | 4 | 9 crystals: 6+3 | 3 plasma, 6 verdite |
+| 2 | 4 | 12 crystals: 5+4+3 | 4 ice, 3 ferrite, 5 void |
+| 3 | 5 | 10 crystals: 5+4+1 | 1 verdite, 4 ferrite, 5 void |
+
+
+
+## Base game, 9,000 simulated games (normal bots, target 15)
+
+```
+=== 9000 games, modules=none, stuck=0 ===
+2 players: avg rounds 24.7, winner avg score 16.4
+3 players: avg rounds 24.6, winner avg score 16.4
+4 players: avg rounds 23.6, winner avg score 16.4
+cards per player 10.3, winner 10.8
+
+Seat win rates (seat 1 = start player):
+  2p seat 1: 51.4%
+  2p seat 2: 48.6%
+  3p seat 1: 33.6%
+  3p seat 2: 34.5%
+  3p seat 3: 31.9%
+  4p seat 1: 25.2%
+  4p seat 2: 25.9%
+  4p seat 3: 25.6%
+  4p seat 4: 23.3%
+
+Card shapes (5 cards each). buy% = bought when seen; winEdge = share of buys by the winner vs fair share:
+  shape   pts cost  buy%   winEdge
+  T1#0      0    4   80.3%  1.10
+  T1#1      0    4   76.4%  1.09
+  T1#2      0    3   78.3%  1.14
+  T1#3      0    3   71.7%  1.07
+  T1#4      0    3   81.6%  1.17
+  T1#5      0    4   73.1%  1.01
+  T1#6      0    5   74.5%  1.01
+  T1#7      1    4   93.4%  1.22
+  T1#8      0    4   72.6%  1.03
+  T2#0      1    6   86.1%  1.08
+  T2#1      1    6   85.0%  1.06
+  T2#2      2    7   75.9%  1.13
+  T2#3      2    8   72.4%  1.07
+  T2#4      2    7   55.5%  1.11
+  T2#5      3    7   59.4%  1.23
+  T3#0      3   13   46.3%  1.13
+  T3#1      4    9   23.3%  1.40
+  T3#2      4   12   26.0%  1.38
+  T3#3      5   10   38.4%  1.63
+Charter kinds: claims per game, winner share
+  2-colour: 0.33/game, winner 64.9%
+  3-colour: 0.56/game, winner 67.4%
+  4-colour: 0.35/game, winner 70.2%
+
+Where points come from: cards 90.7%, charters 9.3%, contracts 0.0%, bonus 0.0%
+```
+
+## Every module on, 9,000 simulated games
+
+```
+=== 9000 games, modules=all, stuck=0 ===
+2 players: avg rounds 21.8, winner avg score 16.8
+3 players: avg rounds 21.5, winner avg score 16.7
+4 players: avg rounds 20.6, winner avg score 16.6
+cards per player 9.3, winner 9.8
+
+Seat win rates (seat 1 = start player):
+  2p seat 1: 49.4%
+  2p seat 2: 50.6%
+  3p seat 1: 35.9%
+  3p seat 2: 32.2%
+  3p seat 3: 32.0%
+  4p seat 1: 26.3%
+  4p seat 2: 24.4%
+  4p seat 3: 24.3%
+  4p seat 4: 25.0%
+Charter kinds: claims per game, winner share
+  2-colour: 0.32/game, winner 59.6%
+  3-colour: 0.59/game, winner 60.7%
+  4-colour: 0.35/game, winner 66.0%
+
+Captains: win rate vs fair
+  diplomat       games  3416  win 34.1%  edge 1.09
+  financier      games  3359  win 34.7%  edge 1.12
+  architect      games  3338  win 31.1%  edge 1.01
+  salvager       games  3427  win 32.7%  edge 1.06
+  smuggler       games  3407  win 31.7%  edge 1.02
+  quartermaster  games  3408  win 32.5%  edge 1.04
+  miner          games  3291  win 35.7%  edge 1.16
+  engineer       games  3354  win 34.1%  edge 1.10
+
+Contracts: claimed when offered, winner share
+  specialist   51.7%  winner 54.8%
+  fleet        45.0%  winner 52.7%
+  spectrum     23.6%  winner 74.1%
+  network      34.7%  winner 61.7%
+  magnate      53.4%  winner 67.3%
+  patronage    26.3%  winner 89.3%
+  deepCore     56.3%  winner 73.2%
+
+Where points come from: cards 83.0%, charters 9.7%, contracts 6.7%, bonus 0.6%
+```
+
+"edge" is win rate divided by a fair share (1 / number of players); with ties shared, the average sits a little above 1.00.
