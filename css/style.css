@@ -191,7 +191,7 @@ input.seat-name { min-height: 36px; padding: 6px 10px; }
    A translucent band across the top holds the points and the bonus crystal; the
    cost runs up the bottom-left corner, one crystal per colour with the amount in it. */
 .card {
-  --tint: #7a7f95; --pip: calc(var(--cw) * .22); --band: calc(var(--cw) * .3); --bandtop: calc(var(--cw) * .07);
+  --tint: #7a7f95; --pip: calc(var(--cw) * .22); --band: calc(var(--cw) * .22); --bandtop: calc(var(--cw) * .06);
   --mix1: 58%; --mix2: 40%;
   width: var(--cw); aspect-ratio: 5 / 7; border-radius: var(--radius); padding: 0; display: block;
   background:
@@ -205,19 +205,8 @@ input.seat-name { min-height: 36px; padding: 6px 10px; }
     linear-gradient(165deg, color-mix(in srgb, var(--tint) var(--mix2), #0b0a14), #06060c 88%);
   border: 1.5px solid color-mix(in srgb, var(--tint) 55%, rgba(255, 255, 255, .15)); color: #fff; font: inherit; text-align: left;
   position: relative; cursor: pointer; transition: transform .12s, box-shadow .12s, border-color .12s; overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, .35); isolation: isolate;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
 }
-/* colour grading: the painting's sky and edges take the card's colour while
-   the subject in the middle keeps most of its own light */
-.card:not(.back):not(.empty)::before, .card:not(.back):not(.empty)::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(ellipse 80% 62% at 56% 60%, transparent 38%, var(--tint) 105%),
-    linear-gradient(180deg, var(--tint), transparent 45%);
-}
-.card:not(.back):not(.empty)::before { mix-blend-mode: color; opacity: var(--grade, .55); }
-.card:not(.back):not(.empty)::after { mix-blend-mode: soft-light; opacity: .4; }
-.card.c-ice { --grade: .75; } .card.c-void { --grade: .7; }
 .card.t2 { --mix1: 46%; --mix2: 28%; }
 .card.t3 { --mix1: 36%; --mix2: 18%; }
 .card.c-ice { --tint: #c3cad8; } .card.c-plasma { --tint: #2f6fe0; } .card.c-verdite { --tint: #1f9f48; }
@@ -237,9 +226,9 @@ button.card:not(.affordable):not(.focused):hover { box-shadow: 0 8px 20px rgba(0
   position: absolute; left: 0; right: 0; top: var(--bandtop); height: var(--band); padding: 0 calc(var(--cw) * .06) 0 calc(var(--cw) * .08);
   display: flex; justify-content: space-between; align-items: center; background: rgba(4, 4, 10, .62);
 }
-.card .pts { font-family: Inter, var(--title); font-weight: 800; font-size: calc(var(--cw) * .27); line-height: 1; color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, .7); }
+.card .pts { font-family: Inter, var(--title); font-weight: 800; font-size: calc(var(--cw) * .2); line-height: 1; color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, .7); }
 .card .bonus { display: flex; margin-left: auto; }
-.card .bonus .gem { width: calc(var(--band) * .86); height: calc(var(--band) * .86); filter: drop-shadow(0 0 calc(var(--cw) * .035) var(--glow, transparent)); }
+.card .bonus .gem { width: calc(var(--band) * .84); height: calc(var(--band) * .84); filter: drop-shadow(0 0 calc(var(--cw) * .035) var(--glow, transparent)); }
 .cname { font-size: 10px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cost {
   position: absolute; left: calc(var(--cw) * .06); bottom: calc(var(--cw) * .06); top: calc(var(--bandtop) + var(--band) + var(--cw) * .03);
@@ -264,7 +253,7 @@ button.card:not(.affordable):not(.focused):hover { box-shadow: 0 8px 20px rgba(0
 .card.back .tier-mark { color: var(--tc); }
 .card .left { position: absolute; bottom: 6px; right: 6px; font: 800 12px/18px Inter, sans-serif; min-width: 20px; padding: 0 5px; text-align: center; border-radius: 9px; color: var(--tc); background: rgba(0, 0, 0, .45); border: 1px solid color-mix(in srgb, var(--tc) 55%, transparent); }
 /* reserved cards in the dock are shorter: a slimmer band and smaller crystals */
-.card.mini { --cw: 62px; aspect-ratio: 5 / 6; --bandtop: 0px; --band: calc(var(--cw) * .28); --pip: calc(var(--cw) * .25); }
+.card.mini { --cw: 62px; aspect-ratio: 5 / 6; --bandtop: 0px; --band: calc(var(--cw) * .24); --pip: calc(var(--cw) * .25); }
 .card.mini .tier-mark { font-size: 18px; }
 /* small cards: four costs go in two columns so the numbers stay readable */
 .card.mini .cost.n4 { display: grid; grid-template-columns: repeat(2, var(--pip)); align-content: end; }
@@ -396,7 +385,7 @@ body.modal-open { overflow: hidden; }
 }
 @media (max-width: 720px) {
   :root { --cw: calc((100vw - 32px - 4 * 7px) / 5); }
-  .card { --bandtop: 0px; --band: calc(var(--cw) * .3); --pip: calc(var(--cw) * .28); }
+  .card { --bandtop: 0px; --band: calc(var(--cw) * .25); --pip: calc(var(--cw) * .28); }
   .card .cost.n4 { display: grid; grid-template-columns: repeat(2, var(--pip)); align-content: end; }
   .table { padding: 10px; }
   .bank { display: grid; grid-template-columns: repeat(6, 1fr); justify-items: center; width: calc(var(--cw) * 5 + 28px); padding: 8px; }
@@ -471,7 +460,7 @@ body.modal-open { overflow: hidden; }
 /* phones, landscape: the dock becomes a column on the right so the board gets the full height */
 @media (orientation: landscape) and (max-height: 520px) {
   :root { --dockw: clamp(250px, 34vw, 300px); --cw: min(84px, calc((100vw - var(--dockw) - 60px - env(safe-area-inset-left)) / 6)); }
-  .card { --bandtop: 0px; --band: calc(var(--cw) * .3); --pip: calc(var(--cw) * .28); }
+  .card { --bandtop: 0px; --band: calc(var(--cw) * .25); --pip: calc(var(--cw) * .28); }
   .card .cost.n4 { display: grid; grid-template-columns: repeat(2, var(--pip)); align-content: end; }
   .game { min-height: 100vh; padding-right: var(--dockw); grid-template-rows: auto 1fr; }
   .top { padding: 6px 12px 6px max(12px, env(safe-area-inset-left)); gap: 6px; }
