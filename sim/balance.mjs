@@ -29,7 +29,7 @@ const stats = {
   seatWins: {}, // `${n}-${seatFromStart}`
   shapes: {}, // key -> {seen, bought, winnerBought, boughtTurnSum, buyerN}
   colorsWin: Object.fromEntries(COLORS.map(c => [c, { bought: 0, win: 0 }])),
-  charterKinds: { 2: { claims: 0, win: 0, avail: 0 }, 3: { claims: 0, win: 0, avail: 0 }, 4: { claims: 0, win: 0, avail: 0 } },
+  charterKinds: { '3+3': { claims: 0, win: 0, avail: 0 }, '3+2+2': { claims: 0, win: 0, avail: 0 }, '3+3+2': { claims: 0, win: 0, avail: 0 } },
   captains: {}, contracts: {}, scores: [], pointsFrom: { cards: 0, charters: 0, contracts: 0, bonus: 0 },
 };
 for (const c of CARDS) stats.shapes[shapeKey(c)] ??= { pts: c.points, cost: Object.values(c.cost).reduce((a, b) => a + b, 0), seen: 0, bought: 0, winnerBought: 0, nSum: 0 };
@@ -81,7 +81,7 @@ for (let g = 0; g < GAMES; g++) {
       stats.pointsFrom.cards += CARDS[id].points;
     }
     for (const id of p.charters) {
-      const k2 = stats.charterKinds[CHARTERS[id].kind];
+      const k2 = stats.charterKinds[['3+3', '3+2+2', '3+3+2'][Math.floor(id / 5)]];
       k2.claims++; if (winners.has(i)) k2.win += wshare;
       stats.pointsFrom.charters += 3;
     }
@@ -116,7 +116,7 @@ for (const [k, s] of Object.entries(stats.shapes)) {
 console.log('\nColours (should be even):');
 for (const [c, s] of Object.entries(stats.colorsWin)) console.log(`  ${c.padEnd(8)} bought ${s.bought}`);
 console.log('\nCharter kinds: claims per game, winner share');
-for (const [k, s] of Object.entries(stats.charterKinds)) console.log(`  ${k}-colour: ${(s.claims / stats.games).toFixed(2)}/game, winner ${pct(s.win / Math.max(1, s.claims))}`);
+for (const [k, s] of Object.entries(stats.charterKinds)) console.log(`  ${k}: ${(s.claims / stats.games).toFixed(2)}/game, winner ${pct(s.win / Math.max(1, s.claims))}`);
 if (Object.keys(stats.captains).length) {
   console.log('\nCaptains: win rate vs fair');
   for (const [k, s] of Object.entries(stats.captains)) {

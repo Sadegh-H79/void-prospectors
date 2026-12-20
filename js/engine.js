@@ -324,7 +324,7 @@ export function applyAction(state, pi, action) {
     case 'pass':
       if (hasAnyMove(state, pi)) return 'You still have a legal move';
       log(state, pi, `${p.name} cannot move and passes.`);
-      state.lastAction = { pi, type: 'pass' };
+      state.lastAction = { seq: (state.lastAction?.seq || 0) + 1, pi, type: 'pass' };
       return afterMain(state, pi);
     default: return 'Unknown action';
   }
@@ -349,7 +349,7 @@ function doTake(state, pi, action) {
     for (const c of cols) { state.bank[c]--; p.tokens[c]++; }
     log(state, pi, `${p.name} takes ${cols.join(', ')}.`);
   }
-  state.lastAction = { pi, type: 'take', colors: cols };
+  state.lastAction = { seq: (state.lastAction?.seq || 0) + 1, pi, type: 'take', colors: cols };
   return afterMain(state, pi);
 }
 
@@ -379,7 +379,7 @@ function doReserve(state, pi, action) {
   }
   const what = blind ? `a hidden Tier ${'I'.repeat(tier)} card` : CARDS[id].name;
   log(state, pi, `${p.name} reserves ${what}${gotWild ? ` (+${gotWild} stardust${extra})` : extra ? ` (+${extra.slice(5)})` : ''}.`);
-  state.lastAction = { pi, type: 'reserve', cardId: blind ? null : id, tier };
+  state.lastAction = { seq: (state.lastAction?.seq || 0) + 1, pi, type: 'reserve', cardId: blind ? null : id, tier };
   return afterMain(state, pi);
 }
 
@@ -402,7 +402,7 @@ function doBuy(state, pi, action) {
   if (card.tier === 3 && eventIs(state, 'bounty')) bonus++;
   p.bonusPts += bonus;
   log(state, pi, `${p.name} builds ${card.name}${card.points + bonus ? ` (+${card.points + bonus} pts)` : ''}.`);
-  state.lastAction = { pi, type: 'buy', cardId: id, fromReserve: !at };
+  state.lastAction = { seq: (state.lastAction?.seq || 0) + 1, pi, type: 'buy', cardId: id, fromReserve: !at };
   return afterMain(state, pi);
 }
 

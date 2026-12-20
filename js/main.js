@@ -6,6 +6,7 @@ import { GameHost, loadSavedHost, forgetHost } from './host.js';
 import { HostNet, GuestNet, makeRoomCode, validRoomCode, netAvailable } from './net.js';
 import { SVG_DEFS } from './art.js';
 import * as UI from './ui.js';
+import * as Anim from './anim.js';
 
 const $ = s => document.querySelector(s);
 const root = $('#app');
@@ -462,6 +463,7 @@ function refresh() {
       if (log) log.scrollTop = log.scrollHeight;
     });
   } else if (app.screen === 'game' && app.view) {
+    const snap = app.shell === 'game' ? Anim.snapshot() : null;
     keepInput(() => {
       if (app.shell !== 'game') { root.innerHTML = UI.gameShellHtml(app); app.shell = 'game'; }
       autoModals();
@@ -474,6 +476,7 @@ function refresh() {
       if (atBottom) log.scrollTop = log.scrollHeight;
       $('#dock').innerHTML = UI.dockHtml(app);
     });
+    Anim.play(app, snap);
     const mine = app.view.phase !== 'over' && waitingOn(app.view).includes(app.seat);
     document.title = mine ? '● Your turn · Void Prospectors' : 'Void Prospectors';
     document.body.classList.toggle('my-turn', mine);

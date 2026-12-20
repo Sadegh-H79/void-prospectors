@@ -7,7 +7,7 @@ import {
   bonuses, score, effectiveCost, payment, tokenTotal, tokenLimit, reserveLimit, maxDifferent, takeTwoMin,
   captainDef, eventDef, contractDef, charterShortfall, waitingOn,
 } from './engine.js';
-import { gem, cardArt, charterArt } from './art.js';
+import { gem, charterArt } from './art.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ROMAN = { 1: 'I', 2: 'II', 3: 'III' };
@@ -41,8 +41,7 @@ export function cardHtml(card, opts = {}) {
   const label = `${card.name}, Tier ${ROMAN[card.tier]}, ${card.points} points, gives ${cname(card.color)}. Costs ${COLORS.filter(c => card.cost[c]).map(c => `${card.cost[c]} ${cname(c)}`).join(', ')}`;
   return `<${tag} class="${cls.join(' ')}" ${opts.static ? '' : `data-act="${opts.act || 'card'}" data-id="${card.id}"`} aria-label="${esc(label)}" title="${esc(label)}">
     <div class="ctop"><span class="pts">${card.points || ''}</span><span class="bonus">${gem(card.color, opts.mini ? 16 : 26)}</span></div>
-    <div class="cbody">${opts.mini ? '' : cardArt(card)}<div class="cost">${costPips(card.cost, opts.need)}</div></div>
-    <div class="cname">${esc(card.name)}</div>
+    <div class="cbody"><div class="cost">${costPips(card.cost, opts.need)}</div></div>
   </${tag}>`;
 }
 

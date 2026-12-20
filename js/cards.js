@@ -79,8 +79,9 @@ function buildCards() {
 export const CARDS = buildCards();
 
 // Charters: guild backers that join you once your fleet has enough bonuses.
-// Five pair charters (3+3), five triple charters (3+2+2) and five quad charters
-// (3+2+2+2). Every colour appears equally often within each kind.
+// Five pair charters (3+3), five triple charters (3+2+2) and five larger triple
+// charters (3+3+2). No charter asks for more than three colours, so they all
+// fit on the same small tile. Every colour appears equally often within each kind.
 const CHARTER_NAMES = [
   'Helion Mining Guild', 'Kestrel Syndicate', 'Outer Belt Cooperative', 'Vanta Holdings', 'Corvid Freight Union',
   'Lumen Trust', 'Aphelion Bank', 'Tycho Consortium', 'Driftline Charter', 'Nadir Collective',
@@ -93,7 +94,7 @@ function buildCharters() {
   const kinds = [
     [2, [[0, 3], [2, 3]]],
     [3, [[0, 3], [1, 2], [3, 2]]],
-    [4, [[1, 3], [2, 2], [3, 2], [4, 2]]],
+    [3, [[0, 2], [2, 3], [4, 3]]],
   ];
   for (const [kind, pattern] of kinds) {
     for (let c = 0; c < 5; c++) {

@@ -129,11 +129,11 @@ input.seat-name { min-height: 36px; padding: 6px 10px; }
 .btn.assist.on { background: var(--gold); color: #1d1500; border-color: transparent; font-weight: 700; }
 .btn.assist.on:hover { background: #ffd877; }
 
-.table { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 320px); gap: 16px; padding: 16px; align-items: start; max-width: 1500px; width: 100%; margin: 0 auto; }
-.board { display: grid; gap: 14px; }
-.charters { display: flex; gap: 8px; flex-wrap: wrap; }
+.table { display: grid; grid-template-columns: auto minmax(250px, 320px); justify-content: center; gap: 24px; padding: 16px; align-items: start; width: 100%; margin: 0 auto; }
+.board { display: grid; gap: 14px; justify-items: center; }
+.charters { display: flex; gap: 8px; flex-wrap: wrap; justify-content: safe center; }
 .charter {
-  width: max-content; padding: 6px 7px; border-radius: 10px; display: grid; gap: 3px; text-align: left; color: var(--ink);
+  width: 76px; padding: 6px 7px; border-radius: 10px; display: grid; gap: 3px; text-align: left; color: var(--ink);
   background: linear-gradient(160deg, #2b2252, #17122e); border: 1px solid rgba(255, 204, 77, .35); font: inherit;
 }
 .charter .chead svg { width: 26px; height: 26px; }
@@ -157,7 +157,7 @@ input.seat-name { min-height: 36px; padding: 6px 10px; }
 .req.c-ice, .lc-ice { --rc: var(--ice); } .req.c-plasma, .lc-plasma { --rc: #78a8ff; } .req.c-verdite, .lc-verdite { --rc: var(--verdite); }
 .req.c-ferrite, .lc-ferrite { --rc: var(--ferrite); } .req.c-void, .lc-void { --rc: var(--void); } .lc-stardust { --rc: var(--stardust); }
 
-.bank { display: flex; gap: 12px; padding: 10px 14px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); justify-self: start; }
+.bank { display: flex; gap: 12px; padding: 10px 14px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
 .token {
   position: relative; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
   background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .16), rgba(0, 0, 0, .35)); border: 2px solid rgba(255, 255, 255, .12); color: var(--ink); padding: 0;
@@ -183,7 +183,8 @@ input.seat-name { min-height: 36px; padding: 6px 10px; }
   background: linear-gradient(170deg, #241d45, #141029); border: 1.5px solid rgba(255, 255, 255, .12); color: var(--ink); font: inherit; text-align: left;
   position: relative; cursor: pointer; transition: transform .12s, box-shadow .12s, border-color .12s; overflow: hidden;
 }
-button.card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0, 0, 0, .4); }
+button.card:hover { transform: translateY(-3px); }
+button.card:not(.affordable):not(.focused):hover { box-shadow: 0 8px 20px rgba(0, 0, 0, .4); }
 .card.empty { background: rgba(255, 255, 255, .02); border-style: dashed; cursor: default; }
 .card.c-ice { border-color: rgba(191, 238, 255, .45); } .card.c-plasma { border-color: rgba(79, 141, 255, .55); }
 .card.c-verdite { border-color: rgba(54, 214, 144, .5); } .card.c-ferrite { border-color: rgba(255, 99, 82, .5); }
@@ -195,7 +196,7 @@ button.card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0, 
 .cbody { position: relative; flex: 1; min-height: 0; display: flex; }
 .card .art { width: 100%; height: 100%; min-height: 0; border-radius: 8px; display: block; }
 .cname { font-size: 10px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cost { position: absolute; left: 0; bottom: 0; display: flex; flex-direction: column-reverse; flex-wrap: wrap-reverse; align-items: flex-start; align-content: flex-start; gap: 2px; max-height: 100%; }
+.cost { position: absolute; left: 0; bottom: 0; display: flex; flex-direction: column-reverse; flex-wrap: nowrap; align-items: flex-start; gap: 2px; }
 .pip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 4px 1px 2px; border-radius: 6px; background: rgba(0, 0, 0, .45); }
 .pip b { font-size: 12px; font-weight: 800; color: #fff; line-height: 1; }
 .pip.covered { opacity: .45; }
@@ -217,7 +218,7 @@ button.card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0, 
 .card.mini .ctop .gem { width: 16px; height: 16px; }
 .card.mini .tier-mark { font-size: 18px; }
 
-.contracts { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+.contracts { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; justify-self: stretch; }
 .contracts h4 { width: 100%; margin: 0; color: var(--dim); font-size: 14px; }
 .contract { flex: 1 1 180px; padding: 10px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-size: 13px; }
 .contract .pts { color: var(--gold); font-weight: 700; }
@@ -300,6 +301,10 @@ body.my-turn .dock { border-top-color: rgba(255, 204, 77, .55); }
 .results tr.win td { color: var(--gold); font-weight: 700; }
 body.modal-open { overflow: hidden; }
 
+.flyer { position: fixed; z-index: 15; pointer-events: none; will-change: transform, opacity; }
+.flyer > .card { width: 100%; height: 100%; margin: 0; box-shadow: 0 12px 30px rgba(0, 0, 0, .55); }
+.flyer > .gem { width: 100%; height: 100%; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .6)); }
+.slots { perspective: 800px; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 40px); opacity: 0; pointer-events: none; z-index: 30; background: #2b2252; border: 1px solid var(--line); padding: 10px 16px; border-radius: 12px; transition: .2s; max-width: calc(100% - 32px); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 

@@ -10,6 +10,7 @@ What the tuning changed, in short:
 
 - Tier II and III costs were raised and one Tier I point card was removed, because the first draft let players race to 15 points with about 9 cards and charters almost never came into play.
 - Charter requirements were lowered (3+3, 3+2+2, 3+2+2+2) so all three kinds get claimed and they make up about 10% of points.
+- Later the four-colour charters (3+2+2+2) became three-colour 3+3+2 charters so every charter fits the same small tile. A 3,000-game run gave 1.13 charter claims per game (was 1.24) and charters still make up 8.4% of points.
 - The two Tier II 1-point cards were made cheaper because winners were buying them less than their fair share.
 - Captains went through seven rounds. The first versions ranged from 0.5x to 2.2x a fair win rate; all eight now sit between 1.01x and 1.16x.
 - Cosmic Events originally changed at the start of each round, which handed the start player first use of every event (54% win rate in 2-player games). Events now last players + 1 turns so the first player to meet each one rotates; seat win rates went back to even.
