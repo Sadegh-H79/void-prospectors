@@ -4,7 +4,7 @@
 import { viewFor, waitingOn, captainPicker } from './engine.js';
 import { GameHost, loadSavedHost, forgetHost } from './host.js';
 import { HostNet, GuestNet, makeRoomCode, validRoomCode, netAvailable } from './net.js';
-import { SVG_DEFS } from './art.js';
+import { SVG_DEFS, loadCardArt } from './art.js';
 import * as UI from './ui.js';
 import { t, tErr, applyLang, setLang, getLang } from './i18n.js';
 import * as Anim from './anim.js';
@@ -39,6 +39,7 @@ store.set('vp-cid', app.cid);
 function init() {
   applyLang();
   document.body.insertAdjacentHTML('afterbegin', SVG_DEFS);
+  loadCardArt();
   const room = new URLSearchParams(location.search).get('room');
   if (validRoomCode(room) && app.onlineOk) {
     const saved = loadSavedHost(room);

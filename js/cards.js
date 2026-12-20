@@ -8,11 +8,11 @@ export const WILD = 'stardust';
 export const TOKEN_TYPES = [...COLORS, WILD];
 
 export const COLOR_INFO = {
-  ice:      { name: 'Cryo Ice',  adj: 'Cryo',    hex: '#bfeeff' },
-  plasma:   { name: 'Plasma',    adj: 'Arc',     hex: '#4f8dff' },
-  verdite:  { name: 'Verdite',   adj: 'Verdant', hex: '#36d690' },
-  ferrite:  { name: 'Ferrite',   adj: 'Ferro',   hex: '#ff6352' },
-  void:     { name: 'Voidstone', adj: 'Umbral',  hex: '#b480ff' },
+  ice:      { name: 'Cryo Ice',  adj: 'Cryo',    hex: '#eef2f8' },
+  plasma:   { name: 'Plasma',    adj: 'Arc',     hex: '#2c73e6' },
+  verdite:  { name: 'Verdite',   adj: 'Verdant', hex: '#25a845' },
+  ferrite:  { name: 'Ferrite',   adj: 'Ferro',   hex: '#df2f38' },
+  void:     { name: 'Voidstone', adj: 'Umbral',  hex: '#2b2d35' },
   stardust: { name: 'Stardust',  adj: 'Star',    hex: '#ffcc4d' },
 };
 

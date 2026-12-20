@@ -27,7 +27,7 @@ function costPips(cost, need) {
   return COLORS.filter(c => cost[c] > 0).map(c => {
     const n = need ? need[c] : cost[c];
     const cls = need && n <= 0 ? ' covered' : need && n < cost[c] ? ' reduced' : '';
-    return `<span class="pip${cls}" title="${esc(cname(c))}">${gem(c, 13)}<b>${need && n <= 0 ? '✓' : n}</b></span>`;
+    return `<span class="pip${cls}" title="${esc(cname(c))}">${gem(c, 24, '', need && n <= 0 ? '✓' : n)}</span>`;
   }).join('');
 }
 
@@ -49,8 +49,8 @@ export function cardHtml(card, opts = {}) {
     cost: COLORS.filter(c => card.cost[c]).map(c => `${card.cost[c]} ${cname(c)}`).join(t('comma')),
   });
   return `<${tag} class="${cls.join(' ')}" ${opts.static ? '' : `data-act="${opts.act || 'card'}" data-id="${card.id}"`} aria-label="${esc(label)}" title="${esc(label)}">
-    <div class="ctop"><span class="pts">${card.points || ''}</span><span class="bonus">${gem(card.color, opts.mini ? 16 : 26)}</span></div>
-    <div class="cbody"><div class="cost">${costPips(card.cost, opts.need)}</div></div>
+    <div class="ctop"><span class="pts">${card.points || ''}</span><span class="bonus">${gem(card.color, 32)}</span></div>
+    <div class="cost n${COLORS.filter(c => card.cost[c] > 0).length}">${costPips(card.cost, opts.need)}</div>
   </${tag}>`;
 }
 

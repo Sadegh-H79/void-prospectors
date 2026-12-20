@@ -1,38 +1,66 @@
 // Void Prospectors: inline SVG art. Every crystal has its own shape as well as
 // its own colour, so the game reads fine for colour-blind players.
 
-import { COLOR_INFO } from './cards.js';
-
-const GEM_PATHS = {
-  // hexagon
-  ice: 'M12 2 L20.7 7 L20.7 17 L12 22 L3.3 17 L3.3 7 Z',
-  // tall diamond
-  plasma: 'M12 1.5 L20 12 L12 22.5 L4 12 Z',
-  // emerald cut (octagon)
-  verdite: 'M8 2.5 H16 L21.5 8 V16 L16 21.5 H8 L2.5 16 V8 Z',
-  // shield / pentagon
-  ferrite: 'M12 2 L21.5 9 L18 21.5 H6 L2.5 9 Z',
-  // four-point star
-  void: 'M12 1.5 L14.8 9.2 L22.5 12 L14.8 14.8 L12 22.5 L9.2 14.8 L1.5 12 L9.2 9.2 Z',
-  // round coin
-  stardust: 'M12 2 A10 10 0 1 1 11.99 2 Z',
+// Faceted crystals, one shape per colour: white diamond, blue hexagon, green
+// triangle, red round brilliant, black square, and a gold star for Stardust.
+// Each shape is an outer outline plus a smaller "table" in the middle; the band
+// between them is cut into facets that are shaded by a light from the top left.
+const poly = (n, r, rot, cx = 12, cy = 12) => Array.from({ length: n }, (_, i) => {
+  const a = rot + (i / n) * Math.PI * 2;
+  return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
+});
+const SHAPES = {
+  ice:      { outer: poly(4, 11, -Math.PI / 2), table: .48 },
+  plasma:   { outer: poly(6, 10.8, -Math.PI / 2), table: .52 },
+  verdite:  { outer: poly(3, 12.4, -Math.PI / 2, 12, 14.2), table: .42, cy: 14.2 },
+  ferrite:  { outer: poly(12, 10.6, -Math.PI / 2), table: .5, round: 10.6 },
+  void:     { outer: [[2.2, 2.2], [21.8, 2.2], [21.8, 21.8], [2.2, 21.8]], table: .58 },
+  stardust: { outer: poly(8, 11, -Math.PI / 2).map((p, i) => (i % 2 ? [12 + (p[0] - 12) * .48, 12 + (p[1] - 12) * .48] : p)), table: .42 },
 };
-
-const FACETS = {
-  ice: 'M12 2 V22 M3.3 7 L20.7 17 M20.7 7 L3.3 17',
-  plasma: 'M4 12 H20 M12 1.5 L9 12 L12 22.5 L15 12 Z',
-  verdite: 'M8 2.5 L9.5 8 H14.5 L16 2.5 M9.5 8 V16 H14.5 V8 M8 21.5 L9.5 16 M16 21.5 L14.5 16',
-  ferrite: 'M12 2 V12 M2.5 9 L12 12 L21.5 9 M6 21.5 L12 12 L18 21.5',
-  void: 'M12 6.5 L13.6 10.4 L17.5 12 L13.6 13.6 L12 17.5 L10.4 13.6 L6.5 12 L10.4 10.4 Z',
-  stardust: 'M12 5 L13.6 10.4 L19 12 L13.6 13.6 L12 19 L10.4 13.6 L5 12 L10.4 10.4 Z',
+// [edge / glow, base, table, outline]
+const GEM_INK = {
+  ice:      ['#ffffff', '#d3d9e2', '#f4f7fb', '#5d6675'],
+  plasma:   ['#9fd0ff', '#2c73e6', '#5d9cff', '#0d2f73'],
+  verdite:  ['#a6f5b0', '#25a845', '#56cf6c', '#0b4a1c'],
+  ferrite:  ['#ffb0ac', '#df2f38', '#f2636a', '#6b0c13'],
+  void:     ['#b9bec9', '#2b2d35', '#474a55', '#05060a'],
+  stardust: ['#fff1b0', '#efb02c', '#ffd766', '#6e4708'],
 };
+const LIGHT = [-0.6, -0.8];
+const f = n => n.toFixed(2);
+const ptsAttr = pts => pts.map(p => `${f(p[0])},${f(p[1])}`).join(' ');
 
-export function gem(color, size = 24, extra = '') {
-  const hex = COLOR_INFO[color].hex;
-  return `<svg class="gem g-${color}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" ${extra}>
-    <path d="${GEM_PATHS[color]}" fill="${hex}" stroke="rgba(0,0,0,.45)" stroke-width="1.2" stroke-linejoin="round"/>
-    <path d="${FACETS[color]}" fill="${color === 'stardust' ? 'rgba(255,255,255,.75)' : 'none'}" stroke="rgba(255,255,255,.55)" stroke-width=".9" stroke-linejoin="round"/>
-  </svg>`;
+function buildGem(color) {
+  const sh = SHAPES[color];
+  const [edge, base, table, line] = GEM_INK[color];
+  const cy = sh.cy ?? 12;
+  const O = sh.outer;
+  const T = O.map(([x, y]) => [12 + (x - 12) * sh.table, cy + (y - cy) * sh.table]);
+  let facets = '';
+  for (let i = 0; i < O.length; i++) {
+    const j = (i + 1) % O.length;
+    const mx = (O[i][0] + O[j][0]) / 2 - 12, my = (O[i][1] + O[j][1]) / 2 - cy;
+    const len = Math.hypot(mx, my) || 1;
+    const lit = (mx * LIGHT[0] + my * LIGHT[1]) / len; // -1 .. 1
+    const fill = lit > 0 ? `rgba(255,255,255,${f(lit * .42)})` : `rgba(0,0,0,${f(-lit * .38)})`;
+    facets += `<polygon points="${ptsAttr([O[i], O[j], T[j], T[i]])}" fill="${fill}"/>`;
+  }
+  const outline = sh.round
+    ? `<circle cx="12" cy="12" r="${sh.round}"`
+    : `<polygon points="${ptsAttr(O)}" stroke-linejoin="round"`;
+  const lines = O.map((p, i) => `M${f(p[0])} ${f(p[1])}L${f(T[i][0])} ${f(T[i][1])}`).join('');
+  return `${outline} fill="${base}"/>${facets}
+    <polygon points="${ptsAttr(T)}" fill="${table}"/><polygon points="${ptsAttr(T)}" fill="url(#gem-shine)"/>
+    <path d="${lines}" stroke="rgba(255,255,255,.35)" stroke-width=".45" fill="none"/>
+    ${outline} fill="none" stroke="${line}" stroke-width="2.4"/>
+    ${outline} fill="none" stroke="${edge}" stroke-width=".9"/>`;
+}
+const GEM_BODY = Object.fromEntries(Object.keys(SHAPES).map(c => [c, buildGem(c)]));
+
+// n: optional number printed in the middle of the crystal (costs).
+export function gem(color, size = 24, extra = '', n = null) {
+  const num = n == null ? '' : `<text x="12" y="${color === 'verdite' ? 15.2 : 12}" class="gem-n">${n}</text>`;
+  return `<svg class="gem g-${color}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" ${extra}>${GEM_BODY[color]}${num}</svg>`;
 }
 
 // Small deterministic variety per card.
@@ -41,43 +69,8 @@ function seeded(n) {
   return () => { x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
 }
 
-export function cardArt(card) {
-  const hex = COLOR_INFO[card.color].hex;
-  const r = seeded(card.id);
-  const stars = Array.from({ length: 7 }, () => `<circle cx="${(r() * 100).toFixed(1)}" cy="${(r() * 60).toFixed(1)}" r="${(r() * 0.9 + 0.3).toFixed(2)}" fill="#fff" opacity="${(r() * 0.6 + 0.3).toFixed(2)}"/>`).join('');
-  let body = '';
-  if (card.tier === 1) {
-    // an asteroid with a little mining rig on top
-    const rx = 22 + r() * 8, ry = 13 + r() * 5, cx = 44 + r() * 12;
-    body = `<ellipse cx="${cx}" cy="40" rx="${rx}" ry="${ry}" fill="#2c2742" stroke="${hex}" stroke-opacity=".5"/>
-      <circle cx="${cx - 8}" cy="42" r="3" fill="#1d1930"/><circle cx="${cx + 9}" cy="37" r="2.2" fill="#1d1930"/>
-      <path d="M${cx - 3} ${40 - ry + 2} l3 -14 l3 14 z" fill="#8d89a6"/>
-      <rect x="${cx - 7}" y="${40 - ry - 1}" width="14" height="4" rx="1" fill="#b9b5d0"/>
-      <circle cx="${cx}" cy="${26 - ry + 12}" r="2" fill="${hex}"/>
-      <path d="M${cx + 14} 44 l6 4 l-7 2 z" fill="${hex}" opacity=".9"/>`;
-  } else if (card.tier === 2) {
-    // an orbital station: a ring and a hub
-    const tilt = (r() * 30 - 15).toFixed(1);
-    body = `<g transform="rotate(${tilt} 50 32)">
-      <ellipse cx="50" cy="32" rx="30" ry="9" fill="none" stroke="#b9b5d0" stroke-width="3"/>
-      <ellipse cx="50" cy="32" rx="30" ry="9" fill="none" stroke="${hex}" stroke-width="1.2" stroke-dasharray="4 3"/>
-      <rect x="45" y="17" width="10" height="30" rx="3" fill="#8d89a6"/>
-      <rect x="47" y="22" width="6" height="4" fill="${hex}"/><rect x="47" y="30" width="6" height="4" fill="${hex}"/>
-      <rect x="22" y="29" width="10" height="6" fill="#3b3557" stroke="${hex}" stroke-width=".6"/>
-      <rect x="68" y="29" width="10" height="6" fill="#3b3557" stroke="${hex}" stroke-width=".6"/></g>`;
-  } else {
-    // a megastructure around a small star
-    body = `<circle cx="50" cy="32" r="9" fill="${hex}"/><circle cx="50" cy="32" r="15" fill="${hex}" opacity=".18"/>
-      <ellipse cx="50" cy="32" rx="34" ry="12" fill="none" stroke="#d9d5ee" stroke-width="2.2" transform="rotate(${(r() * 40 - 20).toFixed(1)} 50 32)"/>
-      <ellipse cx="50" cy="32" rx="26" ry="20" fill="none" stroke="${hex}" stroke-width="1.4" stroke-dasharray="6 4" transform="rotate(${(r() * 90).toFixed(1)} 50 32)"/>
-      <circle cx="${16 + r() * 8}" cy="${20 + r() * 20}" r="2" fill="#fff"/>`;
-  }
-  return `<svg class="art" viewBox="0 0 100 60" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <rect width="100" height="60" fill="url(#sky)"/>${stars}${body}</svg>`;
-}
-
 export const SVG_DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <radialGradient id="sky" cx="30%" cy="20%" r="90%"><stop offset="0" stop-color="#2a2152"/><stop offset="1" stop-color="#0c0a1c"/></radialGradient>
+  <linearGradient id="gem-shine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/></linearGradient>
 </defs></svg>`;
 
 export function charterArt(seed) {
@@ -90,4 +83,19 @@ export function charterArt(seed) {
     <circle cx="20" cy="20" r="17" fill="#1b1733" stroke="#ffcc4d" stroke-width="1.5"/>
     <polygon points="${pts}" fill="none" stroke="#ffcc4d" stroke-width="1.4"/>
     <circle cx="20" cy="20" r="3" fill="#ffcc4d"/></svg>`;
+}
+
+// Painted card backgrounds. Each tier and colour can have a painting at
+// img/cards/t{tier}-{colour}.webp. The ones that load are handed to the CSS as
+// --art-t1-white and so on; cards without one keep their tinted placeholder.
+const ART_COLOUR = { ice: 'white', plasma: 'blue', verdite: 'green', ferrite: 'red', void: 'black' };
+export function loadCardArt(root = document.documentElement) {
+  for (const tier of [1, 2, 3]) {
+    for (const c of Object.values(ART_COLOUR)) {
+      const src = `img/cards/t${tier}-${c}.webp`;
+      const img = new Image();
+      img.onload = () => root.style.setProperty(`--art-t${tier}-${c}`, `url("${src}")`);
+      img.src = src;
+    }
+  }
 }

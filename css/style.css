@@ -9,7 +9,8 @@
   --dim: #a7a3c4;
   --gold: #ffcc4d;
   --accent: #6ee0ff;
-  --ice: #bfeeff; --plasma: #4f8dff; --verdite: #36d690; --ferrite: #ff6352; --void: #b480ff; --stardust: #ffcc4d;
+  --ice: #eef2f8; --plasma: #4f8dff; --verdite: #36d690; --ferrite: #ff6352; --void: #a9aebb; --stardust: #ffcc4d;
+  --violet: #b480ff;
   /* cards shrink on short screens so the bank under the market stays above the dock */
   --cw: max(70px, min(clamp(74px, 8.6vw, 116px), calc((100vh - 430px) / 4.2)));
   --radius: 12px;
@@ -111,7 +112,7 @@ input.seat-name { min-height: 36px; padding: 6px 10px; }
 .module { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px; border: 1px solid var(--line); margin-bottom: 10px; cursor: pointer; color: var(--dim); font-size: 14px; }
 .module b { color: var(--ink); font-size: 15px; }
 .module.on { border-color: rgba(180, 128, 255, .6); background: rgba(180, 128, 255, .08); }
-.module input { width: 22px; height: 22px; min-height: 0; flex: none; margin-top: 2px; accent-color: var(--void); }
+.module input { width: 22px; height: 22px; min-height: 0; flex: none; margin-top: 2px; accent-color: var(--violet); }
 .lobby .btn.big { margin-top: 10px; }
 .chatlog { max-height: 220px; overflow: auto; font-size: 14px; margin-bottom: 10px; }
 .chatlog p { margin: 0 0 4px; overflow-wrap: anywhere; }
@@ -177,53 +178,85 @@ input.seat-name { min-height: 36px; padding: 6px 10px; }
 .token.selected { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 204, 77, .35); }
 .token.selected.s2 { box-shadow: 0 0 0 3px rgba(255, 204, 77, .35), 0 0 0 7px rgba(255, 204, 77, .18); }
 .token, .card { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-.tk-ice { border-color: rgba(191, 238, 255, .3); } .tk-plasma { border-color: rgba(79, 141, 255, .35); }
+.tk-ice { border-color: rgba(238, 242, 248, .35); } .tk-plasma { border-color: rgba(79, 141, 255, .35); }
 .tk-verdite { border-color: rgba(54, 214, 144, .35); } .tk-ferrite { border-color: rgba(255, 99, 82, .35); }
-.tk-void { border-color: rgba(180, 128, 255, .35); } .tk-stardust { border-color: rgba(255, 204, 77, .45); }
+.tk-void { border-color: rgba(169, 174, 187, .35); } .tk-stardust { border-color: rgba(255, 204, 77, .45); }
 
 .market { display: grid; gap: 10px; }
 .tier { display: grid; grid-template-columns: var(--cw) minmax(0, 1fr); gap: 10px; }
 .slots { display: grid; grid-template-columns: repeat(4, var(--cw)); gap: 10px; }
 
+/* Cards: a painting (img/cards/t{tier}-{colour}.webp, loaded by art.js when it
+   exists) over a placeholder tinted in the bonus colour, darker for higher tiers.
+   A translucent band across the top holds the points and the bonus crystal; the
+   cost runs up the bottom-left corner, one crystal per colour with the amount in it. */
 .card {
-  width: var(--cw); aspect-ratio: 5 / 7; border-radius: var(--radius); padding: 6px; display: flex; flex-direction: column; gap: 4px;
-  background: linear-gradient(170deg, #241d45, #141029); border: 1.5px solid rgba(255, 255, 255, .12); color: var(--ink); font: inherit; text-align: left;
+  --tint: #7a7f95; --pip: calc(var(--cw) * .22); --band: calc(var(--cw) * .3); --bandtop: calc(var(--cw) * .07);
+  --mix1: 58%; --mix2: 40%;
+  width: var(--cw); aspect-ratio: 5 / 7; border-radius: var(--radius); padding: 0; display: block;
+  background:
+    var(--art, none) center / cover no-repeat,
+    radial-gradient(1px 1px at 18% 34%, rgba(255, 255, 255, .8), transparent),
+    radial-gradient(1px 1px at 78% 22%, rgba(255, 255, 255, .6), transparent),
+    radial-gradient(1.5px 1.5px at 62% 74%, rgba(255, 255, 255, .55), transparent),
+    radial-gradient(1px 1px at 36% 88%, rgba(255, 255, 255, .5), transparent),
+    radial-gradient(1px 1px at 88% 58%, rgba(255, 255, 255, .7), transparent),
+    radial-gradient(120% 80% at 68% 58%, color-mix(in srgb, var(--tint) var(--mix1), transparent), transparent 62%),
+    linear-gradient(165deg, color-mix(in srgb, var(--tint) var(--mix2), #0b0a14), #06060c 88%);
+  border: 1.5px solid color-mix(in srgb, var(--tint) 55%, rgba(255, 255, 255, .15)); color: #fff; font: inherit; text-align: left;
   position: relative; cursor: pointer; transition: transform .12s, box-shadow .12s, border-color .12s; overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
 }
+.card.t2 { --mix1: 46%; --mix2: 28%; }
+.card.t3 { --mix1: 36%; --mix2: 18%; }
+.card.c-ice { --tint: #b9c4d6; } .card.c-plasma { --tint: #2f6fe0; } .card.c-verdite { --tint: #23a24c; }
+.card.c-ferrite { --tint: #c8323a; } .card.c-void { --tint: #4a4c5a; }
+.card.t1.c-ice { --art: var(--art-t1-white); } .card.t1.c-plasma { --art: var(--art-t1-blue); } .card.t1.c-verdite { --art: var(--art-t1-green); }
+.card.t1.c-ferrite { --art: var(--art-t1-red); } .card.t1.c-void { --art: var(--art-t1-black); }
+.card.t2.c-ice { --art: var(--art-t2-white); } .card.t2.c-plasma { --art: var(--art-t2-blue); } .card.t2.c-verdite { --art: var(--art-t2-green); }
+.card.t2.c-ferrite { --art: var(--art-t2-red); } .card.t2.c-void { --art: var(--art-t2-black); }
+.card.t3.c-ice { --art: var(--art-t3-white); } .card.t3.c-plasma { --art: var(--art-t3-blue); } .card.t3.c-verdite { --art: var(--art-t3-green); }
+.card.t3.c-ferrite { --art: var(--art-t3-red); } .card.t3.c-void { --art: var(--art-t3-black); }
 button.card:hover { transform: translateY(-3px); }
 button.card:not(.affordable):not(.focused):hover { box-shadow: 0 8px 20px rgba(0, 0, 0, .4); }
-.card.empty { background: rgba(255, 255, 255, .02); border-style: dashed; cursor: default; }
-.card.c-ice { border-color: rgba(191, 238, 255, .45); } .card.c-plasma { border-color: rgba(79, 141, 255, .55); }
-.card.c-verdite { border-color: rgba(54, 214, 144, .5); } .card.c-ferrite { border-color: rgba(255, 99, 82, .5); }
-.card.c-void { border-color: rgba(180, 128, 255, .55); }
+.card.empty { background: rgba(255, 255, 255, .02); border: 1.5px dashed rgba(255, 255, 255, .12); box-shadow: none; cursor: default; }
 .card.affordable { box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(255, 204, 77, .35); }
 .card.focused { transform: translateY(-4px); box-shadow: 0 0 0 3px var(--accent), 0 10px 24px rgba(0, 0, 0, .5); }
-.ctop { display: flex; justify-content: space-between; align-items: center; min-height: 26px; }
-.card .pts { font-family: var(--title); font-weight: 700; font-size: calc(var(--cw) * .24); line-height: 1; text-shadow: 0 2px 4px rgba(0, 0, 0, .6); }
-.cbody { position: relative; flex: 1; min-height: 0; display: flex; }
-.card .art { width: 100%; height: 100%; min-height: 0; border-radius: 8px; display: block; }
+.ctop {
+  position: absolute; left: 0; right: 0; top: var(--bandtop); height: var(--band); padding: 0 calc(var(--cw) * .06) 0 calc(var(--cw) * .08);
+  display: flex; justify-content: space-between; align-items: center; background: rgba(4, 4, 10, .62);
+}
+.card .pts { font-family: Inter, var(--title); font-weight: 800; font-size: calc(var(--cw) * .27); line-height: 1; color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, .7); }
+.card .bonus { display: flex; margin-left: auto; }
+.card .bonus .gem { width: calc(var(--band) * .86); height: calc(var(--band) * .86); filter: drop-shadow(0 0 calc(var(--cw) * .035) var(--glow, transparent)); }
 .cname { font-size: 10px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cost { position: absolute; left: 0; bottom: 0; display: flex; flex-direction: column-reverse; flex-wrap: nowrap; align-items: flex-start; gap: 2px; }
-.pip { display: inline-flex; align-items: center; gap: 2px; padding: 1px 4px 1px 2px; border-radius: 6px; background: rgba(0, 0, 0, .45); }
-.pip b { font-size: 12px; font-weight: 800; color: #fff; line-height: 1; }
+.cost {
+  position: absolute; left: calc(var(--cw) * .06); bottom: calc(var(--cw) * .06); top: calc(var(--bandtop) + var(--band) + var(--cw) * .03);
+  display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--cw) * .02);
+}
+.pip { display: flex; }
+.pip .gem { width: var(--pip); height: var(--pip); filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .7)); }
 .pip.covered { opacity: .45; }
-.pip.covered b { color: var(--verdite); }
-.pip.reduced b { color: var(--gold); }
-.card.back { display: grid; place-items: center; background: repeating-linear-gradient(135deg, #1d1740 0 8px, #241d4e 8px 16px); }
+.pip.covered .gem-n { fill: #8dffad; }
+.pip.reduced .gem-n { fill: var(--gold); }
+.gem-n {
+  font: 800 14px/1 Inter, system-ui, sans-serif; fill: #fff; text-anchor: middle; dominant-baseline: central;
+  stroke: rgba(0, 0, 0, .8); stroke-width: 2.6px; paint-order: stroke; stroke-linejoin: round;
+}
+.g-ice { --glow: rgba(255, 255, 255, .55); } .g-plasma { --glow: rgba(80, 150, 255, .8); } .g-verdite { --glow: rgba(70, 230, 110, .7); }
+.g-ferrite { --glow: rgba(255, 80, 80, .75); } .g-void { --glow: rgba(200, 205, 220, .35); } .g-stardust { --glow: rgba(255, 204, 77, .7); }
+.card.back { display: grid; place-items: center; background: repeating-linear-gradient(135deg, #1d1740 0 8px, #241d4e 8px 16px); border-color: rgba(255, 255, 255, .12); }
 .card.back.t2 { background: repeating-linear-gradient(135deg, #17284a 0 8px, #1d3260 8px 16px); }
 .card.back.t3 { background: repeating-linear-gradient(135deg, #3a1d47 0 8px, #4a2459 8px 16px); }
 .tier-mark { font-family: var(--title); font-weight: 700; font-size: calc(var(--cw) * .32); color: rgba(255, 255, 255, .85); }
 .card.back { --tc: #a99bff; } .card.back.t2 { --tc: #6fb0ff; } .card.back.t3 { --tc: #e58bff; }
 .card.back .tier-mark { color: var(--tc); }
 .card .left { position: absolute; bottom: 6px; right: 6px; font: 800 12px/18px Inter, sans-serif; min-width: 20px; padding: 0 5px; text-align: center; border-radius: 9px; color: var(--tc); background: rgba(0, 0, 0, .45); border: 1px solid color-mix(in srgb, var(--tc) 55%, transparent); }
-.card.mini { --cw: 62px; padding: 4px; aspect-ratio: 5 / 6; }
-.card.mini .cname { display: none; }
-.card.mini .pts { font-size: 15px; }
-.card.mini .pip b { font-size: 10px; }
-.card.mini .pip { padding: 0 2px 0 1px; }
-.card.mini .gem { width: 14px; height: 14px; }
-.card.mini .ctop .gem { width: 16px; height: 16px; }
+/* reserved cards in the dock are shorter: a slimmer band and smaller crystals */
+.card.mini { --cw: 62px; aspect-ratio: 5 / 6; --bandtop: 0px; --band: calc(var(--cw) * .28); --pip: calc(var(--cw) * .25); }
 .card.mini .tier-mark { font-size: 18px; }
+/* small cards: four costs go in two columns so the numbers stay readable */
+.card.mini .cost.n4 { display: grid; grid-template-columns: repeat(2, var(--pip)); align-content: end; }
 
 .contracts { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; justify-self: stretch; contain: inline-size; }
 .contracts h4 { width: 100%; margin: 0; color: var(--dim); font-size: 14px; }
@@ -254,7 +287,7 @@ button.card:not(.affordable):not(.focused):hover { box-shadow: 0 8px 20px rgba(0
 .res .bon + i::before { content: '·'; margin-right: 2px; }
 .pl-meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--dim); }
 .pl-meta .gold { color: var(--gold); }
-.cap { color: var(--void); font-weight: 600; }
+.cap { color: var(--violet); font-weight: 600; }
 .pl-res { display: flex; gap: 6px; flex-wrap: wrap; }
 .feed { padding: 10px 12px; display: grid; gap: 6px; }
 .log { max-height: 260px; overflow: auto; font-size: 13px; color: var(--dim); }
@@ -352,15 +385,15 @@ body.modal-open { overflow: hidden; }
 }
 @media (max-width: 720px) {
   :root { --cw: calc((100vw - 32px - 4 * 7px) / 5); }
+  .card { --bandtop: 0px; --band: calc(var(--cw) * .3); --pip: calc(var(--cw) * .28); }
+  .card .cost.n4 { display: grid; grid-template-columns: repeat(2, var(--pip)); align-content: end; }
   .table { padding: 10px; }
   .bank { display: grid; grid-template-columns: repeat(6, 1fr); justify-items: center; width: calc(var(--cw) * 5 + 28px); padding: 8px; }
   .token { width: 50px; height: 50px; }
   .token .gem { width: 28px; height: 28px; }
   .tier, .slots { gap: 7px; }
-  .card { padding: 4px; border-radius: 9px; }
-  .card .art { display: none; }
+  .card { border-radius: 9px; }
   .cname { display: none; }
-  .card .ctop .gem { width: 18px; height: 18px; }
   .top { padding: 8px 10px; }
   .brand { display: none; }
   .chip.event { font-size: 12px; }
@@ -376,9 +409,6 @@ body.modal-open { overflow: hidden; }
   .focus .card { display: none; }
   .focus-info .btn { min-height: 40px; padding: 9px 12px; }
   .myres .card.mini { --cw: 48px; }
-  .pip { padding: 0 2px 0 1px; gap: 1px; }
-  .pip .gem { width: 11px; height: 11px; }
-  .pip b { font-size: 10px; }
 }
 /* phones, portrait: keep the header and the dock short so the board stays visible */
 @media (max-width: 720px) {
@@ -430,6 +460,8 @@ body.modal-open { overflow: hidden; }
 /* phones, landscape: the dock becomes a column on the right so the board gets the full height */
 @media (orientation: landscape) and (max-height: 520px) {
   :root { --dockw: clamp(250px, 34vw, 300px); --cw: min(84px, calc((100vw - var(--dockw) - 60px - env(safe-area-inset-left)) / 6)); }
+  .card { --bandtop: 0px; --band: calc(var(--cw) * .3); --pip: calc(var(--cw) * .28); }
+  .card .cost.n4 { display: grid; grid-template-columns: repeat(2, var(--pip)); align-content: end; }
   .game { min-height: 100vh; padding-right: var(--dockw); grid-template-rows: auto 1fr; }
   .top { padding: 6px 12px 6px max(12px, env(safe-area-inset-left)); gap: 6px; }
   .top .chip { padding: 4px 9px; font-size: 12px; }
@@ -447,12 +479,8 @@ body.modal-open { overflow: hidden; }
   .token .gem { width: 24px; height: 24px; }
   .token .n { min-width: 20px; height: 20px; font-size: 11px; line-height: 18px; }
   .tier, .slots { gap: 6px; }
-  .card { padding: 4px; border-radius: 9px; }
-  .card .art, .cname { display: none; }
-  .card .ctop .gem { width: 18px; height: 18px; }
-  .pip { padding: 0 2px 0 1px; gap: 1px; }
-  .pip .gem { width: 11px; height: 11px; }
-  .pip b { font-size: 10px; }
+  .card { border-radius: 9px; }
+  .cname { display: none; }
   .chname { display: none; }
   .side { position: static; }
   .dock {
