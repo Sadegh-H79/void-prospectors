@@ -93,16 +93,22 @@ export const SVG_DEFS = `<svg width="0" height="0" style="position:absolute" ari
   ${GEM_DEFS}
 </defs></svg>`;
 
-export function charterArt(seed) {
+// Placeholder guild emblem, shown until the charter's painting exists: a gold
+// ring and star over a disc in the guild's colour.
+const EMBLEM_INK = { ice: '#9aa6b8', plasma: '#1f4fae', verdite: '#16743a', ferrite: '#8f1d24', void: '#26272e' };
+export function charterArt(seed, color = 'void') {
   const r = seeded(seed + 500);
-  const pts = Array.from({ length: 5 }, (_, i) => {
-    const a = (i / 5) * Math.PI * 2 - Math.PI / 2 + r() * 0.3;
-    return `${(20 + Math.cos(a) * 11).toFixed(1)},${(20 + Math.sin(a) * 11).toFixed(1)}`;
+  const spikes = 5 + (seed % 3);
+  const star = Array.from({ length: spikes * 2 }, (_, i) => {
+    const a = (i / (spikes * 2)) * Math.PI * 2 - Math.PI / 2 + r() * 0.04;
+    const R = i % 2 ? 7 : 15.5;
+    return `${(20 + Math.cos(a) * R).toFixed(1)},${(20 + Math.sin(a) * R).toFixed(1)}`;
   }).join(' ');
-  return `<svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
-    <circle cx="20" cy="20" r="17" fill="#1b1733" stroke="#ffcc4d" stroke-width="1.5"/>
-    <polygon points="${pts}" fill="none" stroke="#ffcc4d" stroke-width="1.4"/>
-    <circle cx="20" cy="20" r="3" fill="#ffcc4d"/></svg>`;
+  return `<svg viewBox="0 0 40 40" aria-hidden="true">
+    <circle cx="20" cy="20" r="16" fill="${EMBLEM_INK[color]}" stroke="#e8c46a" stroke-width="2.2"/>
+    <circle cx="20" cy="20" r="12.5" fill="none" stroke="#b8913c" stroke-width=".8" stroke-dasharray="2 1.6"/>
+    <polygon points="${star}" fill="#f3d27a" stroke="#8a6420" stroke-width=".6" stroke-linejoin="round"/>
+    <circle cx="20" cy="20" r="3.2" fill="${EMBLEM_INK[color]}" stroke="#f3d27a" stroke-width="1.2"/></svg>`;
 }
 
 // Painted card backgrounds. Each tier and colour can have a painting at
@@ -118,5 +124,21 @@ export function loadCardArt(root = document.documentElement) {
       img.onload = () => root.style.setProperty(`--art-t${tier}-${c}`, `url("${new URL(src, document.baseURI).href}")`);
       img.src = src;
     }
+  }
+}
+
+// Charter paintings: img/charters/c01.webp to c15.webp (charter id + 1). Each
+// one that loads becomes that tile's background and hides the placeholder emblem.
+export function loadCharterArt(count) {
+  const style = document.createElement('style');
+  document.head.append(style);
+  for (let id = 0; id < count; id++) {
+    const src = `img/charters/c${String(id + 1).padStart(2, '0')}.webp`;
+    const img = new Image();
+    img.onload = () => {
+      style.textContent += `.charter[data-ch="${id}"] .ctile { --art: url("${new URL(src, document.baseURI).href}"); }
+.charter[data-ch="${id}"] .cemblem { display: none; }\n`;
+    };
+    img.src = src;
   }
 }

@@ -134,28 +134,55 @@ input.seat-name { min-height: 36px; padding: 6px 10px; }
 
 .table { display: grid; grid-template-columns: auto minmax(250px, 320px); justify-content: center; gap: 24px; padding: 16px; align-items: start; width: 100%; margin: 0 auto; }
 .board { display: grid; gap: 14px; justify-items: center; justify-self: center; }
-.charters { display: flex; gap: 8px; flex-wrap: wrap; justify-content: safe center; }
+/* Charters: a square guild tile (painting, or a placeholder emblem over the
+   guild's colour), the points in a band across the top, and the cards it needs as
+   small coloured cards centred on the bottom edge. */
+.charters { --chs: 84px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: safe center; padding-bottom: 2px; }
 .charter {
-  width: 76px; padding: 6px 7px; border-radius: 10px; display: grid; gap: 3px; text-align: left; color: var(--ink);
-  background: linear-gradient(160deg, #2b2252, #17122e); border: 1px solid rgba(255, 204, 77, .35); font: inherit;
+  --tint: #7a7f95; width: var(--chs); padding: 0; display: grid; justify-items: center; color: var(--ink);
+  background: none; border: 0; font: inherit; text-align: center;
 }
-.charter .chead svg { width: 26px; height: 26px; }
+.charters .charter { width: var(--chs); }
+.charter.c-ice { --tint: #b9c4d6; } .charter.c-plasma { --tint: #2f6fe0; } .charter.c-verdite { --tint: #23a24c; }
+.charter.c-ferrite { --tint: #c8323a; } .charter.c-void { --tint: #4a4c5a; }
+.ctile {
+  position: relative; width: 100%; aspect-ratio: 1; border-radius: calc(var(--chs) * .12); overflow: hidden; display: grid; place-items: center;
+  background:
+    var(--art, none) center / cover no-repeat,
+    radial-gradient(1px 1px at 20% 30%, rgba(255, 255, 255, .8), transparent),
+    radial-gradient(1px 1px at 80% 72%, rgba(255, 255, 255, .6), transparent),
+    radial-gradient(1.5px 1.5px at 72% 24%, rgba(255, 204, 77, .7), transparent),
+    radial-gradient(90% 70% at 40% 65%, color-mix(in srgb, var(--tint) 50%, transparent), transparent 70%),
+    linear-gradient(150deg, color-mix(in srgb, var(--tint) 38%, #0b0a14), #07060d 90%);
+  border: 1px solid rgba(255, 220, 150, .28); box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
+}
+.cband {
+  position: absolute; left: 0; right: 0; top: calc(var(--chs) * .06); height: calc(var(--chs) * .2); background: rgba(4, 4, 10, .55);
+  display: flex; align-items: center; padding: 0 calc(var(--chs) * .07);
+}
+.charter .pts { font: 800 calc(var(--chs) * .24)/1 Inter, var(--title); color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, .7); }
+.cemblem { display: grid; width: 62%; margin-top: calc(var(--chs) * .1); }
+.cemblem svg { width: 100%; height: auto; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6)); }
+.charter .reqs { margin-top: calc(var(--rh) * -.55); position: relative; z-index: 1; }
+.chname { font-size: 12px; color: var(--dim); line-height: 1.25; margin-top: 4px; }
 .charters .chname { display: none; }
-.charter.pick { cursor: pointer; width: 150px; }
-.charter.pick .chead svg { width: 34px; height: 34px; }
-.charter.pick:hover { border-color: var(--gold); }
-.chead { display: flex; justify-content: space-between; align-items: center; }
-.charter .pts { font-family: var(--title); font-size: 19px; color: var(--gold); }
-.chname { font-size: 11px; color: var(--dim); line-height: 1.2; min-height: 2.4em; }
-.reqs { display: flex; gap: 3px; flex-wrap: nowrap; justify-content: center; }
+.charters { padding-bottom: calc(var(--rh) * .45); }
+.charter.pick { --chs: 140px; --rh: 34px; cursor: pointer; }
+.choices:has(.charter) { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
+.charter.pick:hover .ctile { border-color: var(--gold); }
+.reqs { --rh: 28px; display: flex; gap: 3px; flex-wrap: nowrap; justify-content: center; }
+.charters { --rh: 28px; }
+.charter.pick .reqs { --rh: 34px; }
 /* A charter needs built cards, not tokens: each requirement is a tiny card in its colour. */
 .req {
-  --rc: var(--ink); width: 18px; height: 25px; border-radius: 4px; display: grid; justify-items: center; align-content: center; gap: 0;
-  border: 1.5px solid var(--rc); background: color-mix(in srgb, var(--rc) 22%, #120f27); position: relative;
+  --rc: var(--ink); --rbg: #3a3c46; width: calc(var(--rh) * .72); height: var(--rh); border-radius: 4px; display: grid; justify-items: center; align-content: center; gap: 1px;
+  border: 1.5px solid color-mix(in srgb, var(--rc) 70%, #fff); background: linear-gradient(160deg, color-mix(in srgb, var(--rbg) 80%, #fff), var(--rbg) 55%, color-mix(in srgb, var(--rbg) 70%, #000));
+  position: relative; box-shadow: 0 2px 5px rgba(0, 0, 0, .5);
 }
-.req .gem { width: 10px; height: 10px; }
-.req b { font: 800 12px/1 Inter, sans-serif; color: var(--rc); }
-.req.done { box-shadow: 0 0 0 1.5px var(--verdite); }
+.req .gem { width: calc(var(--rh) * .38); height: calc(var(--rh) * .38); }
+.req b { font: 800 calc(var(--rh) * .42)/1 Inter, sans-serif; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
+.req.c-ice { --rbg: #b8bfcc; } .req.c-plasma { --rbg: #2b63cf; } .req.c-verdite { --rbg: #1f9343; } .req.c-ferrite { --rbg: #b82b33; } .req.c-void { --rbg: #1d1e24; }
+.req.done { box-shadow: 0 0 0 1.5px var(--verdite), 0 2px 5px rgba(0, 0, 0, .5); }
 .req.done::after { content: '✓'; position: absolute; top: -7px; right: -6px; font: 700 9px/12px Inter, sans-serif; width: 12px; height: 12px; border-radius: 6px; background: var(--verdite); color: #0d0b1e; text-align: center; }
 .req.c-ice, .lc-ice { --rc: var(--ice); } .req.c-plasma, .lc-plasma { --rc: #78a8ff; } .req.c-verdite, .lc-verdite { --rc: var(--verdite); }
 .req.c-ferrite, .lc-ferrite { --rc: var(--ferrite); } .req.c-void, .lc-void { --rc: var(--void); } .lc-stardust { --rc: var(--stardust); }
@@ -401,8 +428,10 @@ body.modal-open { overflow: hidden; }
   .token.small { width: 42px; height: 42px; }
   .token.small .gem { width: 24px; height: 24px; }
   .myscore b { font-size: 26px; }
-  .charters { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; }
+  .charters { --chs: 68px; --rh: 24px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: calc(var(--rh) * .45 + 4px); scroll-snap-type: x mandatory; }
   .charter { flex: none; scroll-snap-align: start; }
+  .charter.pick { --chs: 92px; --rh: 26px; }
+  .choices:has(.charter) { gap: 10px; }
   .chname { display: none; }
   .top .chip:nth-child(4) { display: none; }
   .top .btn.small { min-height: 32px; padding: 6px 9px; }

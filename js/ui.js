@@ -61,17 +61,20 @@ function cardBack(tier, count, opts = {}) {
   </${tag}>`;
 }
 
+// A charter is a square guild tile: points in a band across the top, the guild's
+// emblem, and the cards it needs as small coloured cards centred along the bottom.
 function charterHtml(ch, me, opts = {}) {
   const b = me ? bonuses(me) : null;
+  const theme = COLORS[ch.id % COLORS.length];
   const reqs = COLORS.filter(c => ch.req[c] > 0).map(c => {
     const done = b && b[c] >= ch.req[c];
-    return `<span class="req c-${c}${done ? ' done' : ''}" title="${esc(t('charterReq', { n: ch.req[c], color: cname(c) }))}">${gem(c, 10)}<b>${ch.req[c]}</b></span>`;
+    return `<span class="req c-${c}${done ? ' done' : ''}" title="${esc(t('charterReq', { n: ch.req[c], color: cname(c) }))}">${gem(c, 12)}<b>${ch.req[c]}</b></span>`;
   }).join('');
   const tag = opts.pick ? 'button' : 'div';
-  return `<${tag} class="charter${opts.pick ? ' pick' : ''}" ${opts.pick ? `data-act="charter" data-id="${ch.id}"` : ''} title="${esc(t('charterTitle', { name: charterName(ch), pts: ch.points }))}">
-    <div class="chead">${charterArt(ch.id)}<span class="pts">${ch.points}</span></div>
-    <div class="chname">${esc(charterName(ch))}</div>
-    <div class="reqs">${reqs}</div>
+  return `<${tag} class="charter c-${theme}${opts.pick ? ' pick' : ''}" data-ch="${ch.id}" ${opts.pick ? `data-act="charter" data-id="${ch.id}"` : ''} title="${esc(t('charterTitle', { name: charterName(ch), pts: ch.points }))}">
+    <span class="ctile"><span class="cband"><span class="pts">${ch.points}</span></span><span class="cemblem">${charterArt(ch.id, theme)}</span></span>
+    <span class="reqs">${reqs}</span>
+    <span class="chname">${esc(charterName(ch))}</span>
   </${tag}>`;
 }
 
