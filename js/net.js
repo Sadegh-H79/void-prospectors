@@ -246,7 +246,7 @@ export class GuestNet {
 
   async open() {
     if (this.closed) return;
-    this.h.onStatus?.(this.failed >= 2 ? 'blocked' : 'connecting');
+    if (!this.hostOffline) this.h.onStatus?.(this.failed >= 3 ? 'blocked' : 'connecting');
     const opts = await peerOptions();
     if (this.closed) return;
     const peer = (this.peer = new window.Peer(undefined, opts));
@@ -258,6 +258,7 @@ export class GuestNet {
       if (peer !== this.peer || this.closed) return;
       if (err.type === 'peer-unavailable') {
         this.failed = 0;
+        this.hostOffline = true;
         this.conn = null;
         this.h.onStatus?.('host-offline');
         // A fresh signalling connection reports "unavailable" reliably each time.
@@ -279,7 +280,8 @@ export class GuestNet {
 
   connect() {
     if (this.closed) return;
-    if (!this.conn?.open) this.h.onStatus?.(this.failed >= 2 ? 'blocked' : 'joining');
+    // While the room is known to be offline, keep saying so between retries.
+    if (!this.conn?.open && !this.hostOffline) this.h.onStatus?.(this.failed >= 3 ? 'blocked' : 'joining');
     const conn = (this.conn = this.peer.connect(PREFIX + this.code, { reliable: true }));
     let opened = false;
     const direct = () => {
@@ -290,7 +292,7 @@ export class GuestNet {
       this.conn = null;
       this.failed++;
       try { conn.close(); } catch { /* ignore */ }
-      if (this.failed >= 2) this.h.onStatus?.('blocked');
+      if (this.failed >= 3) { this.hostOffline = false; this.h.onStatus?.('blocked'); }
       this.retry(this.failed % 2 === 0);
     };
     const timer = setTimeout(direct, 15000);
@@ -299,6 +301,7 @@ export class GuestNet {
       clearTimeout(timer);
       this.backoff = 1000;
       this.failed = 0;
+      this.hostOffline = false;
       this.h.onStatus?.('online');
       this.h.onOpen?.();
     });
