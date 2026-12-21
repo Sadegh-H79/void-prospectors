@@ -10,7 +10,7 @@ An online space-mining card game for 2 to 4 players. Collect five kinds of cryst
 - Online with friends through a room link. No accounts, no server to run or pay for.
 - Bots (easy, normal, hard) can fill any empty seat, and a host can hand a disconnected friend's seat to a bot.
 - Pass-and-play on one device, with a "pass the device" screen so nobody sees hidden cards.
-- Three optional expansion modules: **Cosmic Events**, **Captains** and **Contracts**.
+- Four optional expansion modules: **Cosmic Events**, **Captains**, **Contracts** (public goals that give you a permanent ability) and **Citadels** (the game ends when someone founds a citadel, which needs points plus certain cards, instead of at a points target).
 - An original card set (95 cards, 15 charters) balanced with tens of thousands of simulated games. See [BALANCE.md](BALANCE.md).
 
 ## Play it

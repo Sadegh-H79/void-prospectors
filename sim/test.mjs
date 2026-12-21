@@ -1,7 +1,7 @@
 // Rules tests. Run with: node sim/test.mjs
 import assert from 'node:assert/strict';
 import { COLORS, WILD, TOKEN_TYPES, CARDS, CHARTERS } from '../js/cards.js';
-import { createGame, applyAction, viewFor, score, bonuses, waitingOn, payment, captainsLeft } from '../js/engine.js';
+import { createGame, applyAction, viewFor, score, bonuses, waitingOn, payment, captainsLeft, hasContract, effectiveCost, maxDifferent } from '../js/engine.js';
 import { botAction, BOT_LEVELS } from '../js/bot.js';
 
 let passed = 0;
@@ -165,10 +165,62 @@ test('captains, events and contracts', () => {
   assert.equal(s.phase, 'action');
 });
 
+test('contracts give abilities to everyone who meets them, not points', () => {
+  const s = game(2, { target: 15, modules: { contracts: true } });
+  s.contracts = [{ id: 'fleet' }, { id: 'spectrum' }, { id: 'network' }];
+  const pi = s.turn, p = s.players[pi];
+  // three Tier I cards of different colours
+  p.cards = CARDS.filter(c => c.tier === 1 && c.points === 0).slice(0, 3).map(c => c.id);
+  const before = score(s, p);
+  assert.equal(applyAction(s, pi, { type: 'take', colors: ['ice', 'plasma', 'verdite'] }), null);
+  assert.ok(hasContract(p, 'fleet'), 'fleet signed');
+  assert.equal(score(s, p), before, 'contracts give no points');
+  const t1 = CARDS.find(c => c.tier === 1 && Object.values(c.cost).reduce((a, b) => a + b, 0) === 4);
+  const plain = { ...p, contracts: [] };
+  const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+  assert.equal(sum(effectiveCost(s, p, t1)), sum(effectiveCost(s, plain, t1)) - (sum(effectiveCost(s, plain, t1)) > 0 ? 1 : 0));
+  // the other player can sign the same contract
+  const q = s.players[s.turn];
+  q.cards = CARDS.filter(c => c.tier === 1).slice(10, 13).map(c => c.id);
+  assert.equal(applyAction(s, s.turn, { type: 'take', colors: ['ice', 'plasma', 'verdite'] }), null);
+  assert.ok(hasContract(q, 'fleet'));
+  // spectrum: 4 different crystals
+  p.contracts.push('spectrum');
+  assert.equal(maxDifferent(s, p), 4);
+});
+
+test('citadels end the game instead of the points target', () => {
+  const s = game(3, { target: 15, modules: { citadels: true } });
+  assert.equal(s.citadels.length, 3);
+  s.citadels = ['monolith', 'spire', 'prism'];
+  const [first, second, third] = [0, 1, 2].map(k => (s.startPlayer + k) % 3);
+  const take = (pi, colors) => assert.equal(applyAction(s, pi, { type: 'take', colors }), null);
+  s.players[first].bonusPts = 15;
+  take(first, ['ice', 'plasma', 'verdite']);
+  assert.ok(!s.finalRound, '15 points alone does not end a Citadels game');
+  s.players[first].bonusPts = 16;
+  take(second, ['ferrite', 'void', 'ice']);
+  s.players[third].bonusPts = 14;
+  take(third, ['plasma', 'verdite', 'ferrite']);
+  assert.ok(!s.finalRound);
+  take(first, ['void', 'ice', 'plasma']);
+  assert.equal(s.players[first].citadel, 'monolith');
+  assert.ok(s.finalRound);
+  take(second, ['verdite', 'ferrite', 'void']);
+  s.players[third].bonusPts = 18;
+  take(third, ['ice', 'plasma', 'verdite']);
+  // the third player founded the same citadel in the final round, with more points
+  assert.equal(s.phase, 'over');
+  assert.equal(s.players[third].citadel, 'monolith');
+  assert.equal(s.players[second].citadel, null);
+  assert.deepEqual(s.winners, [third]);
+  assert.equal(s.ranking[2], second, 'players without a citadel rank last');
+});
+
 test('thousands of bot games keep every token and card accounted for', () => {
   for (let g = 0; g < 600; g++) {
     const n = 2 + (g % 3);
-    const mods = { events: g % 2 === 0, captains: g % 3 === 0, contracts: g % 5 < 3 };
+    const mods = { events: g % 2 === 0, captains: g % 3 === 0, contracts: g % 5 < 3, citadels: g % 4 < 2 };
     const s = createGame({ players: Array.from({ length: n }, (_, i) => ({ name: 'B' + i })), settings: { target: 15, modules: mods }, seed: g * 7919 });
     const totals = Object.fromEntries(TOKEN_TYPES.map(c => [c, s.bank[c] + s.players.reduce((a, p) => a + p.tokens[c], 0)]));
     let steps = 0;
@@ -187,7 +239,8 @@ test('thousands of bot games keep every token and card accounted for', () => {
     assert.equal(new Set(cards).size, CARDS.length, 'every card is somewhere exactly once');
     assert.equal(cards.length, CARDS.length);
     assert.ok(s.winners.length >= 1);
-    assert.ok(score(s, s.players[s.winners[0]]) >= 15 || s.players.every(p => score(s, p) < 15));
+    if (mods.citadels) assert.ok(s.players[s.winners[0]].citadel || s.players.every(p => !p.citadel), 'a founder wins');
+    else assert.ok(score(s, s.players[s.winners[0]]) >= 15 || s.players.every(p => score(s, p) < 15));
   }
 });
 

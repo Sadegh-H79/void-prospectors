@@ -3,7 +3,7 @@
 // placeholders are inserted as they are, so callers escape player text first.
 // Game data (cards, charters, captains, events, contracts) is translated by id.
 
-import { CAPTAINS, EVENTS, CONTRACTS, COLOR_INFO, NAMES } from './cards.js';
+import { CAPTAINS, EVENTS, CONTRACTS, CITADELS, COLOR_INFO, NAMES } from './cards.js';
 
 const KEY = 'vp-lang';
 let lang = 'en';
@@ -70,7 +70,10 @@ const EN = {
   modCaptains: 'Captains',
   modCaptainsText: 'One captain per player, drafted from a shared pool. Each has a special power.',
   modContracts: 'Contracts',
-  modContractsText: 'Three public goals worth bonus points for whoever completes them first.',
+  modContractsText: 'Three public goals. Everyone who meets one signs it and gains its ability for the rest of the game.',
+  modCitadels: 'Citadels',
+  modCitadelsText: 'Points alone don\'t win. The first to meet a citadel\'s needs (points plus certain cards) founds it and starts the final round.',
+  targetCitadels: 'With Citadels on, the points target is not used (reaching {n} points still ends a game where nobody founds a citadel).',
   launch: 'Launch the game',
   addBotHint: 'Add a bot or wait for a friend to join.',
   waitHost: 'Waiting for the host to launch the game…',
@@ -111,6 +114,24 @@ const EN = {
   allChartersTaken: 'All charters are taken.',
   bank: 'Crystal bank',
   contracts: 'Contracts',
+  citadels: 'Citadels',
+  citadel: 'Citadel',
+  foundCitadel: 'Found a citadel',
+  goal: 'Goal:',
+  ability: 'Ability:',
+  signedBy: 'Signed: {names}',
+  foundedBy: 'Founded by {names}',
+  colourCitadels: 'Colour citadels (one per colour), for example',
+  tiesCitadel: 'Players who founded a citadel rank first, then the most points, then fewer cards.',
+  citReq: {
+    pts: '{n} points',
+    col: '{n} {color} cards',
+    same: '{n} cards of one colour',
+    every: '{n} cards of every colour',
+    tier: '{n} Tier {tier} cards',
+    cards: '{n} cards',
+    charters: n => (n.n === 1 ? '1 charter' : `${n.n} charters`),
+  },
   cardLabel: '{name}, Tier {tier}, {pts} points, gives {color}. Costs {cost}',
   deckLabel: 'Tier {tier} deck, {n} cards left',
   cardsLeft: 'Cards left',
@@ -222,14 +243,16 @@ const EN = {
     signs: '{p} signs {cap}.',
     returns: '{p} returns {t}.',
     pass: '{p} cannot move and passes.',
-    take2: '{p} takes 2 {c}.',
+    take2: '{p} takes 2 {c}{gain}.',
     take: '{p} takes {cols}{gain}.',
     reserve: '{p} reserves {card}{gain}.',
     hidden: 'a hidden Tier {tier} card',
     build: '{p} builds {card}{pts}{gain}.',
     pts: ' (+{n} pts)',
     charter: '{ch} backs {p} (+{n} pts).',
-    contract: '{p} completes the {k} contract (+{n} pts).',
+    contract: '{p} signs the {k} contract: {text}',
+    citadel: '{p} founds the {c}.',
+    finalNow: 'This is the final round!',
     final: '{p} reaches {n} points. This is the final round!',
     over: (w, n, count) => `Game over! ${w} win${count > 1 ? '' : 's'} with ${n} points.`,
   },
@@ -281,7 +304,10 @@ const FA = {
   modCaptains: 'کاپیتان‌ها',
   modCaptainsText: 'برای هر بازیکن یک کاپیتان، که از یک مجموعه مشترک انتخاب می‌شود. هر کدام یک توانایی ویژه دارد.',
   modContracts: 'قراردادها',
-  modContractsText: 'سه هدف عمومی که به اولین کسی که انجامشان بدهد امتیاز اضافه می‌دهند.',
+  modContractsText: 'سه هدف عمومی. هر کس یکی را برآورده کند آن را امضا می‌کند و تا پایان بازی توانایی‌اش را می‌گیرد.',
+  modCitadels: 'ارگ‌ها',
+  modCitadelsText: 'امتیاز به‌تنهایی برنده نمی‌کند. اولین کسی که شرط یک ارگ (امتیاز به‌علاوه کارت‌های مشخص) را برآورده کند آن را بنا می‌کند و دور آخر شروع می‌شود.',
+  targetCitadels: 'با ارگ‌ها امتیاز هدف استفاده نمی‌شود (اگر کسی ارگی بنا نکند، رسیدن به {n} امتیاز بازی را تمام می‌کند).',
   launch: 'شروع بازی',
   addBotHint: 'یک ربات اضافه کن یا منتظر بمان تا دوستی بپیوندد.',
   waitHost: 'منتظر شروع بازی توسط میزبان…',
@@ -321,6 +347,24 @@ const FA = {
   allChartersTaken: 'همه منشورها گرفته شده‌اند.',
   bank: 'بانک کریستال',
   contracts: 'قراردادها',
+  citadels: 'ارگ‌ها',
+  citadel: 'ارگ',
+  foundCitadel: 'یک ارگ بنا کن',
+  goal: 'هدف:',
+  ability: 'توانایی:',
+  signedBy: 'امضا شده: {names}',
+  foundedBy: 'بنا شده به دست {names}',
+  colourCitadels: 'ارگ‌های رنگی (یکی برای هر رنگ)، برای نمونه',
+  tiesCitadel: 'بازیکنانی که ارگ بنا کرده‌اند اول‌اند، بعد بیشترین امتیاز، بعد کارت کمتر.',
+  citReq: {
+    pts: '{n} امتیاز',
+    col: '{n} کارت {color}',
+    same: '{n} کارت از یک رنگ',
+    every: '{n} کارت از هر رنگ',
+    tier: '{n} کارت سطح {tier}',
+    cards: '{n} کارت',
+    charters: '{n} منشور',
+  },
   cardLabel: '{name}، سطح {tier}، {pts} امتیاز، پاداش {color}. هزینه: {cost}',
   deckLabel: 'دسته سطح {tier}، {n} کارت مانده',
   cardsLeft: 'کارت‌های باقی‌مانده',
@@ -429,14 +473,16 @@ const FA = {
     signs: '{p} با {cap} قرارداد بست.',
     returns: '{p} {t} را برگرداند.',
     pass: '{p} حرکتی ندارد و نوبتش را رد کرد.',
-    take2: '{p} 2 {c} برداشت.',
+    take2: '{p} 2 {c} برداشت{gain}.',
     take: '{p} {cols} برداشت{gain}.',
     reserve: '{p} {card} را رزرو کرد{gain}.',
     hidden: 'یک کارت پنهان سطح {tier}',
     build: '{p} {card} را ساخت{pts}{gain}.',
     pts: ' (+{n} امتیاز)',
     charter: '{ch} از {p} حمایت کرد (+{n} امتیاز).',
-    contract: '{p} قرارداد {k} را کامل کرد (+{n} امتیاز).',
+    contract: '{p} قرارداد {k} را امضا کرد: {text}',
+    citadel: '{p} {c} را بنا کرد.',
+    finalNow: 'این دور آخر است!',
     final: '{p} به {n} امتیاز رسید. این دور آخر است!',
     over: (w, n) => `بازی تمام شد! ${w} با ${n} امتیاز برنده شد.`,
   },
@@ -494,13 +540,17 @@ const FA_EVENTS = {
   meteor: ['بارش شهاب', 'برداشتن 3 کریستال متفاوت یا بیشتر، 1 گرد ستاره هم می‌دهد.'],
 };
 const FA_CONTRACTS = {
-  deepCore: ['کاوش هسته عمیق', '2 کارت سطح III داشته باش.'],
-  network: ['شبکه ایستگاه‌ها', '6 کارت سطح II داشته باش.'],
-  fleet: ['ناوگان انبوه', '7 کارت سطح I داشته باش.'],
-  spectrum: ['طیف کامل', 'از هر رنگ دست‌کم 2 پاداش داشته باش.'],
-  specialist: ['متخصص', 'از یک رنگ 4 پاداش داشته باش.'],
-  patronage: ['حمایت', '2 منشور داشته باش.'],
-  magnate: ['سرمایه‌سالار', '11 کارت داشته باش.'],
+  fleet: ['ناوگان انبوه', 'کارت‌های سطح I برای تو 1 کریستال ارزان‌ترند.', '3 کارت سطح I داشته باش.'],
+  network: ['شبکه ایستگاه‌ها', 'کارت‌های سطح II برای تو 1 کریستال ارزان‌ترند.', '2 کارت سطح II داشته باش.'],
+  deepCore: ['کاوش هسته عمیق', 'کارت‌های سطح III برای تو 2 کریستال ارزان‌ترند.', 'در 3 رنگ، از هر کدام دست‌کم 2 پاداش داشته باش.'],
+  spectrum: ['طیف کامل', 'می‌توانی به جای 3 کریستال، 4 کریستال متفاوت برداری.', 'از هر رنگ دست‌کم 1 پاداش داشته باش.'],
+  specialist: ['متخصص', 'وقتی 2 کریستال از یک رنگ برمی‌داری، اگر بانک داشته باشد سومی را هم بردار.', 'از یک رنگ 3 پاداش داشته باش.'],
+  patronage: ['حمایت', 'منشورها وقتی 1 پاداش کم داری هم به تو می‌پیوندند.', '5 کارت داشته باش.'],
+  magnate: ['سرمایه‌سالار', 'هر بار کارتی می‌سازی، اگر بانک داشته باشد 1 کریستال هم‌رنگ آن بردار.', '8 کارت داشته باش.'],
+};
+const FA_CITADELS = {
+  monolith: 'ارگ یکپارچه', bastion: 'ارگ سنگر', prism: 'ارگ بلور', spire: 'ارگ مناره',
+  harbor: 'ارگ بندر', warren: 'ارگ کندو', foundry: 'ارگ ریخته‌گری',
 };
 
 const fa = () => lang === 'fa';
@@ -518,6 +568,13 @@ export const eventName = id => pick(FA_EVENTS, EVENTS, id, 0);
 export const eventText = id => pick(FA_EVENTS, EVENTS, id, 1);
 export const contractName = id => pick(FA_CONTRACTS, CONTRACTS, id, 0);
 export const contractText = id => pick(FA_CONTRACTS, CONTRACTS, id, 1);
+export const contractGoal = id => (fa() && FA_CONTRACTS[id] ? FA_CONTRACTS[id][2] : CONTRACTS.find(x => x.id === id)?.goal);
+export function citadelName(id) {
+  const c = CITADELS.find(x => x.id === id);
+  if (!c) return id;
+  if (!fa()) return c.name;
+  return c.color ? `ارگ ${FA_ADJ[c.color]}` : FA_CITADELS[c.key] || c.name;
+}
 export const listJoin = items => (items.length < 2 ? items.join('') : items.slice(0, -1).join(t('comma')) + t('and') + items[items.length - 1]);
 
 // Error messages come from the rules engine and the host in English.

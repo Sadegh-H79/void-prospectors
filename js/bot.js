@@ -6,7 +6,49 @@ import { COLORS, WILD, CARDS, CHARTERS } from './cards.js';
 import {
   bonuses, score, effectiveCost, canAfford, tokenTotal, tokenLimit, reserveLimit,
   maxDifferent, takeTwoMin, hasAnyMove, charterShortfall, captainsLeft,
+  citadelDef, citadelProgress, citadelMet, CITADEL_BACKSTOP,
 } from './engine.js';
+
+const citadelsOn = state => !!state.settings.modules?.citadels;
+
+// The score this player is racing towards. With Citadels it is the points of
+// the citadel that is closest, plus a little for each other bonus still missing.
+function goalPoints(state, p) {
+  if (!citadelsOn(state)) return state.settings.target;
+  let best = CITADEL_BACKSTOP;
+  for (const id of state.citadels) {
+    const short = citadelProgress(state, p, id).filter(r => r.k !== 'pts').reduce((s, r) => s + Math.max(0, r.need - r.have), 0);
+    best = Math.min(best, citadelDef(id).req.pts + short * 1.5);
+  }
+  return best;
+}
+
+// Whether building card `id` (or just having its points) ends the race for this player.
+function winsWith(state, p, id) {
+  if (!citadelsOn(state)) return score(state, p) + CARDS[id].points >= state.settings.target;
+  if (p.citadel != null) return false;
+  return state.citadels.some(cid => citadelMet(state, p, cid, id));
+}
+
+// Extra worth of a bonus of `color` for reaching a citadel.
+function citadelWorth(state, p, b, color) {
+  if (!citadelsOn(state) || p.citadel != null) return 0;
+  let w = 0;
+  const top = Math.max(...COLORS.map(c => b[c]));
+  const low = Math.min(...COLORS.map(c => b[c]));
+  for (const id of state.citadels) {
+    const req = citadelDef(id).req;
+    const short = citadelProgress(state, p, id).filter(r => r.k !== 'pts').reduce((s, r) => s + Math.max(0, r.need - r.have), 0);
+    if (!short) continue;
+    let helps = false;
+    if (req.col && (req.col[color] || 0) > b[color]) helps = true;
+    if (req.same && b[color] === top && top < req.same) helps = true;
+    if (req.every && b[color] === low && low < req.every) helps = true;
+    if (req.cards) helps = true;
+    if (helps) w += 1.6 / (1 + short);
+  }
+  return w;
+}
 
 export const BOT_LEVELS = {
   easy: { noise: 1.2, reserveRate: 0.05, block: 0 },
@@ -35,7 +77,7 @@ function visibleCards(state) {
 // How much one more bonus of `color` is worth to this player, in points.
 function bonusWorth(state, p, b, color) {
   const myScore = score(state, p);
-  const phase = Math.max(0.1, 1 - myScore / state.settings.target);
+  const phase = Math.max(0.1, 1 - myScore / goalPoints(state, p));
   let demand = 0;
   for (const id of visibleCards(state)) {
     const c = CARDS[id];
@@ -47,7 +89,7 @@ function bonusWorth(state, p, b, color) {
     const ch = CHARTERS[id];
     if (ch.req[color] > b[color]) charters += ch.points / (1 + charterShortfall(p, ch));
   }
-  return phase * (0.25 + demand * 0.06) + charters * 0.3;
+  return phase * (0.25 + demand * 0.06) + charters * 0.3 + citadelWorth(state, p, b, color);
 }
 
 function cardValue(state, p, b, id) {
@@ -71,8 +113,6 @@ function chooseMain(state, pi, o, rnd) {
   const p = state.players[pi];
   if (p.captain === 'salvager' || p.captain === 'quartermaster') o = { ...o, reserveRate: Math.min(0.6, o.reserveRate * 3) };
   const b = bonuses(p);
-  const myScore = score(state, p);
-  const target = state.settings.target;
   const mine = p.reserved.map(r => r.id).filter(id => id != null);
   const canReserve = p.reserved.length < reserveLimit(state, p);
   const options = [...visibleCards(state), ...mine].map(id => {
@@ -83,7 +123,7 @@ function chooseMain(state, pi, o, rnd) {
 
   // 1. Buy now if it wins, or if the best affordable card is close to the best plan.
   const affordable = options.filter(x => x.gap === 0);
-  const winning = affordable.filter(x => myScore + CARDS[x.id].points >= target);
+  const winning = affordable.filter(x => winsWith(state, p, x.id));
   if (winning.length) return { type: 'buy', cardId: winning.sort((x, y) => CARDS[y.id].points - CARDS[x.id].points)[0].id };
   const tgt = options[0];
   const crowded = tokenTotal(p) >= tokenLimit(state, p) - 2;
@@ -96,10 +136,9 @@ function chooseMain(state, pi, o, rnd) {
   if (o.block && canReserve && rnd() < o.block) {
     for (let k = 1; k < state.players.length; k++) {
       const q = state.players[(pi + k) % state.players.length];
-      const qs = score(state, q);
       for (const id of visibleCards(state)) {
         const c = CARDS[id];
-        if (qs + c.points >= target && canAfford(state, q, c)) return { type: 'reserve', cardId: id };
+        if (winsWith(state, q, id) && canAfford(state, q, c)) return { type: 'reserve', cardId: id };
       }
     }
   }

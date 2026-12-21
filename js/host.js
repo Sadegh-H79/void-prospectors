@@ -100,7 +100,7 @@ export class GameHost {
     if (this.state) return;
     const s = this.lobby.settings;
     if (patch.target && [10, 12, 15, 18, 21].includes(+patch.target)) s.target = +patch.target;
-    if (patch.modules) for (const k of Object.keys(s.modules)) if (k in patch.modules) s.modules[k] = !!patch.modules[k];
+    if (patch.modules) for (const k of Object.keys(DEFAULT_SETTINGS.modules)) if (k in patch.modules) s.modules = { ...s.modules, [k]: !!patch.modules[k] };
     this.changed();
   }
 

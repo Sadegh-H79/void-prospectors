@@ -1,6 +1,7 @@
 // Balance simulator: plays thousands of bot games and reports how each card
 // shape, charter kind, captain, contract and seat performs.
-// Usage: node sim/balance.mjs [games=3000] [modules=none|all|events|captains|contracts]
+// Usage: node sim/balance.mjs [games=3000] [modules=none|all|events|captains|contracts|citadels]
+// (several modules: e.g. contracts,citadels)
 
 import { CARDS, CHARTERS, SHAPES, COLORS, CONTRACTS } from '../js/cards.js';
 import { createGame, applyAction, score, waitingOn } from '../js/engine.js';
@@ -12,6 +13,7 @@ const modules = {
   events: MODS === 'all' || MODS.includes('events'),
   captains: MODS === 'all' || MODS.includes('captains'),
   contracts: MODS === 'all' || MODS.includes('contracts'),
+  citadels: MODS === 'all' || MODS.includes('citadels'),
 };
 
 function mulberry(seed) {
@@ -30,7 +32,7 @@ const stats = {
   shapes: {}, // key -> {seen, bought, winnerBought, boughtTurnSum, buyerN}
   colorsWin: Object.fromEntries(COLORS.map(c => [c, { bought: 0, win: 0 }])),
   charterKinds: { '3+3': { claims: 0, win: 0, avail: 0 }, '3+2+2': { claims: 0, win: 0, avail: 0 }, '3+3+2': { claims: 0, win: 0, avail: 0 } },
-  captains: {}, contracts: {}, scores: [], pointsFrom: { cards: 0, charters: 0, contracts: 0, bonus: 0 },
+  captains: {}, contracts: {}, citadels: {}, backstop: 0, scores: [], pointsFrom: { cards: 0, charters: 0, bonus: 0 },
 };
 for (const c of CARDS) stats.shapes[shapeKey(c)] ??= { pts: c.points, cost: Object.values(c.cost).reduce((a, b) => a + b, 0), seen: 0, bought: 0, winnerBought: 0, nSum: 0 };
 
@@ -44,6 +46,7 @@ for (let g = 0; g < GAMES; g++) {
   const markSeen = () => { for (const t of [1, 2, 3]) for (const id of state.market[t]) if (id != null) seen.add(id); };
   markSeen();
   let steps = 0;
+  const signedAt = {};
   while (state.phase !== 'over' && steps < 3000) {
     const pi = waitingOn(state)[0];
     const act = botAction(state, pi, { ...BOT_LEVELS[level], rand });
@@ -55,6 +58,7 @@ for (let g = 0; g < GAMES; g++) {
       break;
     }
     markSeen();
+    state.players.forEach((p, i) => { for (const id of p.contracts) signedAt[i + id] ??= state.round; });
     steps++;
   }
   if (state.phase !== 'over') { stats.stuck++; continue; }
@@ -86,17 +90,23 @@ for (let g = 0; g < GAMES; g++) {
       stats.pointsFrom.charters += 3;
     }
     for (const id of p.contracts) {
-      const c = (stats.contracts[id] ??= { offered: 0, claims: 0, win: 0 });
-      c.claims++; if (winners.has(i)) c.win += wshare;
-      stats.pointsFrom.contracts += CONTRACTS.find(k => k.id === id).points;
+      const c = (stats.contracts[id] ??= { offered: 0, claims: 0, win: 0, nSum: 0, roundSum: 0 });
+      c.claims++; c.nSum += n; c.roundSum += signedAt[i + id] || state.round; if (winners.has(i)) c.win += wshare;
     }
     stats.pointsFrom.bonus += p.bonusPts;
+    if (p.citadel) {
+      const key = p.citadel.startsWith('col-') ? 'colour' : p.citadel;
+      const c = (stats.citadels[key] ??= { offered: 0, founded: 0, win: 0 });
+      c.founded++; if (winners.has(i)) c.win += wshare;
+    }
     if (p.captain) {
       const c = (stats.captains[p.captain] ??= { games: 0, win: 0, nSum: 0 });
       c.games++; c.nSum += n; if (winners.has(i)) c.win += wshare;
     }
   });
-  for (const k of state.contracts) (stats.contracts[k.id] ??= { offered: 0, claims: 0, win: 0 }).offered++;
+  for (const k of state.contracts) (stats.contracts[k.id] ??= { offered: 0, claims: 0, win: 0, nSum: 0, roundSum: 0 }).offered++;
+  for (const id of state.citadels || []) (stats.citadels[id.startsWith('col-') ? 'colour' : id] ??= { offered: 0, founded: 0, win: 0 }).offered++;
+  if (modules.citadels && !state.players.some(p => p.citadel)) stats.backstop++;
   for (const id of seen) stats.shapes[shapeKey(CARDS[id])].seen++;
 }
 
@@ -125,8 +135,14 @@ if (Object.keys(stats.captains).length) {
   }
 }
 if (Object.keys(stats.contracts).length) {
-  console.log('\nContracts: claimed when offered, winner share');
-  for (const [k, s] of Object.entries(stats.contracts)) console.log(`  ${k.padEnd(12)} ${pct(s.claims / Math.max(1, s.offered))}  winner ${pct(s.win / Math.max(1, s.claims))}`);
+  console.log('\nContracts: signers per game it was offered, share of signers who won');
+  console.log('  (edge = signer win rate vs fair share; round = average round it was signed)');
+  for (const [k, s] of Object.entries(stats.contracts)) console.log(`  ${k.padEnd(12)} ${(s.claims / Math.max(1, s.offered)).toFixed(2)}/game  winner ${pct(s.win / Math.max(1, s.claims))}  edge ${(s.win / Math.max(1, s.claims) * s.nSum / Math.max(1, s.claims)).toFixed(2)}  round ${(s.roundSum / Math.max(1, s.claims)).toFixed(1)}`);
+}
+if (Object.keys(stats.citadels).length) {
+  console.log('\nCitadels: founders per game it was offered, share of founders who won');
+  for (const [k, s] of Object.entries(stats.citadels)) console.log(`  ${k.padEnd(10)} offered ${String(s.offered).padStart(5)}  founded ${(s.founded / Math.max(1, s.offered)).toFixed(2)}/game  won ${pct(s.win / Math.max(1, s.founded))}`);
+  console.log(`  games ended by the ${'points backstop'}: ${pct(stats.backstop / Math.max(1, stats.games))}`);
 }
 const tp = Object.values(stats.pointsFrom).reduce((a, b) => a + b, 0);
 console.log('\nWhere points come from:', Object.entries(stats.pointsFrom).map(([k, v]) => `${k} ${pct(v / tp)}`).join(', '));

@@ -2,15 +2,15 @@
 // markup strings; main.js owns events. Every name or text that came from a
 // player goes through esc(). All interface text comes from i18n.js.
 
-import { COLORS, WILD, TOKEN_TYPES, CARDS, CHARTERS, CAPTAINS, EVENTS, CONTRACTS } from './cards.js';
+import { COLORS, WILD, TOKEN_TYPES, CARDS, CHARTERS, CAPTAINS, EVENTS, CONTRACTS, CITADELS } from './cards.js';
 import {
   bonuses, score, effectiveCost, payment, tokenTotal, tokenLimit, reserveLimit, maxDifferent, takeTwoMin,
-  contractDef, waitingOn, captainsLeft, captainPicker,
+  waitingOn, captainsLeft, captainPicker, hasContract, citadelProgress, CITADEL_BACKSTOP,
 } from './engine.js';
 import { gem, charterArt } from './art.js';
 import {
   t, getLang, colorName as cname, cardName, charterName, captainName, captainText, eventName, eventText,
-  contractName, contractText, listJoin,
+  contractName, contractText, contractGoal, citadelName, listJoin,
 } from './i18n.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -160,13 +160,15 @@ export function lobbyHtml(app) {
     <div class="panel">
       <h3>${t('rules')}</h3>
       <label class="field">${t('pointsToWin')}
-        <select data-act="target" ${isHost ? '' : 'disabled'}>
+        <select data-act="target" ${isHost && !m.citadels ? '' : 'disabled'}>
           ${[10, 12, 15, 18, 21].map(n => `<option value="${n}"${L.settings.target === n ? ' selected' : ''}>${n}${n === 15 ? t('standard') : n < 15 ? t('quick') : t('long')}</option>`).join('')}
         </select></label>
+      ${m.citadels ? `<p class="hint">${t('targetCitadels', { n: CITADEL_BACKSTOP })}</p>` : ''}
       <h3>${t('modules')}</h3>
       ${mod('events', t('modEvents'), t('modEventsText'))}
       ${mod('captains', t('modCaptains'), t('modCaptainsText'))}
       ${mod('contracts', t('modContracts'), t('modContractsText'))}
+      ${mod('citadels', t('modCitadels'), t('modCitadelsText'))}
       ${isHost ? `<button class="btn primary big" data-act="start" ${L.seats.length < 2 ? 'disabled' : ''}>${t('launch')}</button>
         ${L.seats.length < 2 ? `<p class="hint">${t('addBotHint')}</p>` : ''}` : `<p class="hint">${t('waitHost')}</p>`}
     </div>
@@ -222,7 +224,7 @@ export function topHtml(app) {
   return `<span class="brand">${t('title')}</span>
     <span class="chip">${t('round', { n: v.round })}</span>
     <span class="chip turn${who.includes(app.seat) ? ' mine' : ''}">${who.includes(app.seat) && v.phase !== 'over' ? t('yourTurn') : turnName}</span>
-    <span class="chip">${t('firstTo', { n: v.settings.target })}${v.finalRound ? t('finalRound') : ''}</span>
+    <span class="chip">${v.settings.modules?.citadels ? t('foundCitadel') : t('firstTo', { n: v.settings.target })}${v.finalRound ? t('finalRound') : ''}</span>
     ${v.event ? `<span class="chip event" title="${esc(evText)}"><b>${esc(evName)}:</b> ${esc(evText)} <em>${t('turnsLeft', v.eventTurns)}</em></span>` : ''}
     <span class="spacer"></span>
     ${app.role !== 'local' ? `<span class="chip net s-${esc(app.status)}">${app.status === 'online' ? t('online') : ['joining', 'blocked', 'no-server', 'host-offline'].includes(app.status) ? t('status.connecting') : esc(statusText(app))}</span>` : ''}
@@ -254,13 +256,40 @@ export function boardHtml(app) {
     });
   }).join('');
   const contracts = v.contracts?.length ? `<div class="contracts"><h4>${t('contracts')}</h4>${v.contracts.map(k => {
-    const d = contractDef(k.id);
-    return `<div class="contract${k.owner != null ? ' done' : ''}"><b>${esc(contractName(k.id))}</b> <span class="pts" dir="ltr">+${d.points}</span><br><span>${esc(contractText(k.id))}</span>${k.owner != null ? `<em>${esc(v.players[k.owner].name)}</em>` : ''}</div>`;
+    const signers = v.players.filter(p => hasContract(p, k.id)).map(p => p.name);
+    const mine = me && hasContract(me, k.id);
+    return `<div class="contract${mine ? ' done' : ''}"><b>${esc(contractName(k.id))}</b>
+      <span class="goal">${t('goal')} ${esc(contractGoal(k.id))}</span>
+      <span class="ability">${t('ability')} ${esc(contractText(k.id))}</span>
+      ${signers.length ? `<em>${t('signedBy', { names: esc(listJoin(signers)) })}</em>` : ''}</div>`;
   }).join('')}</div>` : '';
+  const citadels = v.citadels?.length ? `<div class="contracts citadels"><h4>${t('citadels')}</h4>${v.citadels.map(id => citadelHtml(v, me, id)).join('')}</div>` : '';
   return `<div class="charters">${charters}</div>
     <div class="market">${tiers}</div>
     <div class="bank-wrap"><div class="bank" aria-label="${esc(t('bank'))}">${bank}</div></div>
+    ${citadels}
     ${contracts}`;
+}
+
+// A citadel's requirement as one line of text, for the rules.
+function citadelReqText(id) {
+  return listJoin(citadelProgress({ players: [] , settings: {} }, { cards: [], charters: [], contracts: [], bonusPts: 0 }, id)
+    .map(r => t('citReq.' + r.k, { n: r.need, color: r.c ? cname(r.c) : '', tier: ROMAN[r.t] || '' })));
+}
+
+// One citadel tile: each requirement as a chip, ticked off for the viewer.
+function citadelHtml(v, me, id) {
+  const prog = citadelProgress(v, me || v.players[0], id);
+  const parts = prog.map(r => {
+    const done = me && r.have >= r.need;
+    const label = t('citReq.' + r.k, { n: r.need, color: r.c ? cname(r.c) : '', tier: ROMAN[r.t] || '' });
+    const icon = r.k === 'col' ? gem(r.c, 12) : '';
+    return `<span class="creq${done ? ' done' : ''}${r.c ? ` lc-${r.c}` : ''}">${icon}${esc(label)}${me ? ` <i dir="ltr">${Math.min(r.have, r.need)}/${r.need}</i>` : ''}</span>`;
+  }).join('');
+  const founders = v.players.filter(p => p.citadel === id).map(p => p.name);
+  return `<div class="contract citadel${me && me.citadel === id ? ' done' : ''}"><b>${esc(citadelName(id))}</b>
+    <span class="creqs">${parts}</span>
+    ${founders.length ? `<em>${t('foundedBy', { names: esc(listJoin(founders)) })}</em>` : ''}</div>`;
 }
 
 export function canAddToken(v, me, sel, c) {
@@ -295,6 +324,8 @@ export function playersHtml(app) {
         ${p.reserved.length ? `<span>${t('nReserved', p.reserved.length)}</span>` : ''}
         ${p.charters.length ? `<span class="gold">${t('nCharters', p.charters.length)}</span>` : ''}
         ${p.captain ? `<span class="cap" title="${esc(captainText(p.captain))}">${esc(captainName(p.captain))}</span>` : ''}
+        ${p.contracts.map(id => `<span class="cap ability" title="${esc(contractText(id))}">${esc(contractName(id))}</span>`).join('')}
+        ${p.citadel ? `<span class="gold">${esc(citadelName(p.citadel))}</span>` : ''}
       </div>
       ${app.role === 'host' && offline && v.phase !== 'over' ? `<button class="btn small" data-act="autopilot" data-i="${i}">${seat.autopilot ? t('stopAutopilot') : t('startAutopilot')}</button>` : ''}
       ${i !== app.seat && p.reserved.length ? `<div class="pl-res">${p.reserved.map(r => r.id == null ? cardBack(r.tier, null, { mini: true, static: true }) : cardHtml(CARDS[r.id], { mini: true, static: true })).join('')}</div>` : ''}
@@ -321,12 +352,13 @@ function logLine(l, v) {
     case 'signs': return t('L.signs', { p: pn(a.p), cap: `<b>${esc(captainName(a.cap))}</b>` });
     case 'returns': return t('L.returns', { p: pn(a.p), t: tokensW(a.t) });
     case 'pass': return t('L.pass', { p: pn(a.p) });
-    case 'take2': return t('L.take2', { p: pn(a.p), c: cw(a.c) });
+    case 'take2': return t('L.take2', { p: pn(a.p), c: cw(a.c), gain: gainW(a.gain) });
     case 'take': return t('L.take', { p: pn(a.p), cols: listJoin(a.cols.map(cw)), gain: gainW(a.gain) });
     case 'reserve': return t('L.reserve', { p: pn(a.p), card: a.card != null ? cardW(a.card) : t('L.hidden', { tier: ROMAN[a.tier] }), gain: gainW(a.gain) });
     case 'build': return t('L.build', { p: pn(a.p), card: cardW(a.card), pts: a.pts ? t('L.pts', { n: a.pts }) : '', gain: gainW(a.gain) });
     case 'charter': return t('L.charter', { p: pn(a.p), ch: `<b>${esc(charterName(CHARTERS[a.ch]))}</b>`, n: a.pts });
-    case 'contract': return t('L.contract', { p: pn(a.p), k: `<b>${esc(contractName(a.k))}</b>`, n: a.pts });
+    case 'contract': return t('L.contract', { p: pn(a.p), k: `<b>${esc(contractName(a.k))}</b>`, text: esc(contractText(a.k)) });
+    case 'citadel': return t('L.citadel', { p: pn(a.p), c: `<b>${esc(citadelName(a.c))}</b>` }) + (a.final ? ' ' + t('L.finalNow') : '');
     case 'final': return t('L.final', { p: pn(a.p), n: a.n });
     case 'over': return t('L.over', [listJoin(a.w.map(pn)), a.n, a.w.length]);
     default: return esc(l.text || '');
@@ -454,14 +486,15 @@ export function chartersModal(app) {
 
 export function resultsModal(app) {
   const v = app.view;
+  const cit = !!v.settings.modules?.citadels;
   const rows = (v.ranking || []).map((i, k) => {
     const p = v.players[i];
-    return `<tr class="${v.winners.includes(i) ? 'win' : ''}"><td>${k + 1}</td><td>${esc(p.name)}</td><td>${score(v, p)}</td><td>${p.cards.length}</td><td>${p.charters.length}</td></tr>`;
+    return `<tr class="${v.winners.includes(i) ? 'win' : ''}"><td>${k + 1}</td><td>${esc(p.name)}</td>${cit ? `<td>${p.citadel ? esc(citadelName(p.citadel)) : '–'}</td>` : ''}<td>${score(v, p)}</td><td>${p.cards.length}</td><td>${p.charters.length}</td></tr>`;
   }).join('');
   const isHost = app.role !== 'guest';
   return `<h2>${v.winners.includes(app.seat) ? t('youWin') : t('wins', [esc(listJoin(v.winners.map(i => v.players[i].name))), v.winners.length])}</h2>
-    <table class="results"><thead><tr><th>#</th><th>${t('player')}</th><th>${t('points')}</th><th>${t('cards')}</th><th>${t('charters')}</th></tr></thead><tbody>${rows}</tbody></table>
-    <p class="hint">${t('tiesFewer')}</p>
+    <table class="results"><thead><tr><th>#</th><th>${t('player')}</th>${cit ? `<th>${t('citadel')}</th>` : ''}<th>${t('points')}</th><th>${t('cards')}</th><th>${t('charters')}</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="hint">${cit ? t('tiesCitadel') : t('tiesFewer')}</p>
     <div class="row">${isHost ? `<button class="btn primary" data-act="again">${t('backLobby')}</button>` : `<p>${t('waitNewGame')}</p>`}
     <button class="btn" data-act="close-modal">${t('lookBoard')}</button></div>`;
 }
@@ -493,7 +526,9 @@ export function rulesHtml() {
     wild: g(WILD),
     events: EVENTS.filter(e => !e.id.startsWith('calm')).map(e => `<li><b>${esc(eventName(e.id))}:</b> ${esc(eventText(e.id))}</li>`).join(''),
     captains: CAPTAINS.map(c => `<li><b>${esc(captainName(c.id))}:</b> ${esc(captainText(c.id))}</li>`).join(''),
-    contracts: CONTRACTS.map(c => `<li><b>${esc(contractName(c.id))} (+${c.points}):</b> ${esc(contractText(c.id))}</li>`).join(''),
+    contracts: CONTRACTS.map(c => `<li><b>${esc(contractName(c.id))}:</b> ${esc(contractGoal(c.id))} → ${esc(contractText(c.id))}</li>`).join(''),
+    citadels: CITADELS.filter(c => !c.color || c.color === COLORS[0]).map(c => `<li><b>${esc(c.color ? t('colourCitadels') : citadelName(c.id))}:</b> ${esc(citadelReqText(c.id))}</li>`).join(''),
+    backstop: CITADEL_BACKSTOP,
   });
 }
 
@@ -518,8 +553,10 @@ const RULES_EN = x => `<h2>How to play Void Prospectors</h2>
   <ul>${x.events}<li>Some rounds are quiet.</li></ul>
   <p><b>Captains.</b> Before the first turn, as many random captains as there are players are revealed. Everyone sees the same ones. Players take one each, one at a time: the last player in turn order picks first and the start player gets the one that is left. The captains are:</p>
   <ul>${x.captains}</ul>
-  <p><b>Contracts.</b> Three public goals are revealed. The first player to meet one at the end of their turn claims its points:</p>
+  <p><b>Contracts.</b> Three public goals are revealed. They give no points: at the end of your turn, if you meet one, you sign it and keep its ability for the rest of the game. Every player can sign every contract.</p>
   <ul>${x.contracts}</ul>
+  <p><b>Citadels.</b> Three citadels are revealed and the points target is not used. A citadel needs some points plus certain cards. At the end of your turn, if you meet a citadel's needs you found it (at most one per player) and the final round starts. Others can still found a citadel, the same one or another, before the game ends. Players who founded a citadel rank above everyone else; among them the most points wins, then fewer cards. If nobody founds one, reaching ${x.backstop} points also starts the final round.</p>
+  <ul>${x.citadels}</ul>
   <div class="row"><button class="btn primary" data-act="close-modal">Got it</button></div>`;
 
 const RULES_FA = x => `<h2>آموزش کاوشگران خلأ</h2>
@@ -543,6 +580,8 @@ const RULES_FA = x => `<h2>آموزش کاوشگران خلأ</h2>
   <ul>${x.events}<li>بعضی دورها آرام‌اند.</li></ul>
   <p><b>کاپیتان‌ها.</b> پیش از نوبت اول، به تعداد بازیکنان کاپیتان تصادفی رو می‌شود و همه همان‌ها را می‌بینند. بازیکنان یکی‌یکی یک کاپیتان برمی‌دارند: آخرین بازیکن در ترتیب نوبت اول انتخاب می‌کند و بازیکن شروع‌کننده آخری را می‌گیرد. کاپیتان‌ها:</p>
   <ul>${x.captains}</ul>
-  <p><b>قراردادها.</b> سه هدف عمومی رو می‌شود. اولین بازیکنی که در پایان نوبتش یکی را برآورده کند امتیازش را می‌گیرد:</p>
+  <p><b>قراردادها.</b> سه هدف عمومی رو می‌شود. امتیازی نمی‌دهند: در پایان نوبتت اگر یکی را برآورده کنی، آن را امضا می‌کنی و تا پایان بازی توانایی‌اش را داری. هر بازیکن می‌تواند همه قراردادها را امضا کند.</p>
   <ul>${x.contracts}</ul>
+  <p><b>ارگ‌ها.</b> سه ارگ رو می‌شود و امتیاز هدف استفاده نمی‌شود. هر ارگ مقداری امتیاز به‌علاوه کارت‌های مشخصی می‌خواهد. در پایان نوبتت اگر شرط یک ارگ را برآورده کنی آن را بنا می‌کنی (هر بازیکن حداکثر یکی) و دور آخر شروع می‌شود. بقیه هنوز می‌توانند پیش از پایان بازی ارگی بنا کنند، همان یا یکی دیگر. بازیکنانی که ارگ بنا کرده‌اند بالاتر از بقیه‌اند؛ میان آن‌ها بیشترین امتیاز برنده است و بعد کارت کمتر. اگر کسی ارگی بنا نکند، رسیدن به ${x.backstop} امتیاز هم دور آخر را شروع می‌کند.</p>
+  <ul>${x.citadels}</ul>
   <div class="row"><button class="btn primary" data-act="close-modal">فهمیدم</button></div>`;

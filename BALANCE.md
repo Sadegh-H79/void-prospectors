@@ -179,3 +179,31 @@ After the changes every event lands between -6% and +13% (the quiet events stay 
 | Meteor Shower | Stardust for taking 3+ different crystals (was for taking 2 of a colour) | +2% | +13% |
 
 Bots rarely reserve, so reserve-based events (Stardust Rush) probably play a little stronger for people than the numbers show.
+
+## Contracts as abilities and the Citadels module
+
+Contracts no longer give points. Every player who meets a contract's goal signs it and keeps its ability. A first version let only the first player sign each contract; with abilities that snowballed and the start player in 3-player games won 39% of games, so now everyone can sign. Goals were lowered so abilities arrive mid-game rather than at the end.
+
+```
+=== 6000 games, modules=contracts ===
+2 players: avg rounds 22.4    seat 1: 51.8%  seat 2: 48.2%
+3 players: avg rounds 22.2    seats: 33.6% / 34.8% / 31.6%
+4 players: avg rounds 21.5    seats: 26.1% / 24.7% / 25.5% / 23.7%
+Contracts: signers per game, edge (signer win rate vs fair share)
+  deepCore 2.28 1.32 | specialist 2.62 1.17 | spectrum 1.96 1.08 | fleet 2.49 1.11
+  network 2.73 1.09 | patronage 2.98 1.08 | magnate 2.72 1.15
+```
+
+Citadels replace the points target: founding one starts the final round, and founders rank above everyone else. Requirements were tuned so each citadel is founded at a similar rate and games last about as long as the base game (23.6 rounds vs 24.7). Bots don't plan for colour-specific goals, so colour citadels and Warren probably play a little easier for people than the numbers show.
+
+```
+=== 6000 games, modules=citadels ===
+2 players: avg rounds 23.6    seat 1: 49.0%  seat 2: 50.9%
+3 players: avg rounds 23.3    seats: 35.8% / 32.7% / 31.6%
+4 players: avg rounds 22.5    seats: 25.1% / 24.1% / 26.4% / 24.5%
+Citadels: founders per game it was offered
+  colour 0.46 | foundry 0.50 | bastion 0.51 | harbor 0.36 | spire 0.35
+  prism 0.34 | warren 0.31 | monolith 0.25 | ended by the 22-point backstop: 0.1%
+```
+
+With every module on, seats stay even (2p 50.7/49.3, 3p 34.8/33.0/32.2, 4p 24.7–25.5%). Games are shorter (about 19 rounds) and the Financier captain does a bit better than before (edge 1.28), worth watching.

@@ -2,15 +2,18 @@
 // same code runs in the host's browser, in every client (for previews) and in
 // the Node balance simulator.
 
-import { COLORS, WILD, TOKEN_TYPES, CARDS, CHARTERS, CAPTAINS, EVENTS, CONTRACTS } from './cards.js';
+import { COLORS, WILD, TOKEN_TYPES, CARDS, CHARTERS, CAPTAINS, EVENTS, CONTRACTS, CITADELS } from './cards.js';
 
 export const DEFAULT_SETTINGS = {
   target: 15,
-  modules: { events: false, captains: false, contracts: false },
+  modules: { events: false, captains: false, contracts: false, citadels: false },
 };
 
 const BANK_SIZE = { 2: 4, 3: 5, 4: 7 };
 const LOG_LIMIT = 80;
+// With Citadels on, a game where nobody can found one still ends: reaching
+// this many points also starts the final round.
+export const CITADEL_BACKSTOP = 22;
 
 // ---------- random numbers (seeded, stored in the state) ----------
 
@@ -48,6 +51,7 @@ export function createGame({ players, settings = DEFAULT_SETTINGS, seed = (Math.
       charters: [],
       contracts: [],
       captain: null,
+      citadel: null,
       bonusPts: 0,
     })),
     bank: Object.fromEntries(TOKEN_TYPES.map(c => [c, c === WILD ? 5 : BANK_SIZE[n]])),
@@ -55,6 +59,7 @@ export function createGame({ players, settings = DEFAULT_SETTINGS, seed = (Math.
     market: { 1: [], 2: [], 3: [] },
     charters: [],
     contracts: [],
+    citadels: [],
     eventDeck: [],
     event: null,
     startPlayer: 0,
@@ -74,7 +79,8 @@ export function createGame({ players, settings = DEFAULT_SETTINGS, seed = (Math.
     state.market[tier] = state.decks[tier].splice(0, 4);
   }
   state.charters = shuffle(state, CHARTERS.map(c => c.id)).slice(0, n + 1);
-  if (mods.contracts) state.contracts = shuffle(state, CONTRACTS.map(c => c.id)).slice(0, 3).map(id => ({ id, owner: null }));
+  if (mods.contracts) state.contracts = shuffle(state, CONTRACTS.map(c => c.id)).slice(0, 3).map(id => ({ id }));
+  if (mods.citadels) state.citadels = shuffle(state, CITADELS.map(c => c.id)).slice(0, 3);
   if (mods.events) {
     state.eventDeck = shuffle(state, EVENTS.map(e => e.id));
     state.event = state.eventDeck.shift();
@@ -115,8 +121,11 @@ export const charterDef = id => CHARTERS[id];
 export const captainDef = id => CAPTAINS.find(c => c.id === id);
 export const eventDef = id => EVENTS.find(e => e.id === id);
 export const contractDef = id => CONTRACTS.find(c => c.id === id);
+export const citadelDef = id => CITADELS.find(c => c.id === id);
 
 const hasCaptain = (p, id) => p.captain === id;
+// Contract abilities belong to whoever signed the contract.
+export const hasContract = (p, id) => p.contracts.includes(id);
 const eventIs = (state, id) => state.event === id;
 
 export function bonuses(p) {
@@ -131,7 +140,6 @@ export function score(state, p) {
   let s = p.bonusPts;
   for (const id of p.cards) s += CARDS[id].points;
   for (const id of p.charters) s += CHARTERS[id].points;
-  for (const id of p.contracts) s += contractDef(id).points;
   return s;
 }
 
@@ -144,7 +152,7 @@ export function reserveLimit(state, p) {
   return 3 + (hasCaptain(p, 'salvager') ? 1 : 0);
 }
 
-export const maxDifferent = (state, p) => (eventIs(state, 'luckyStrike') || (p && hasCaptain(p, 'miner')) ? 4 : 3);
+export const maxDifferent = (state, p) => (eventIs(state, 'luckyStrike') || (p && (hasCaptain(p, 'miner') || hasContract(p, 'spectrum'))) ? 4 : 3);
 export const takeTwoMin = () => 4;
 
 function genericDiscount(state, p, card) {
@@ -152,6 +160,9 @@ function genericDiscount(state, p, card) {
   if (card.tier === 3 && hasCaptain(p, 'engineer')) d += 1;
   if (hasCaptain(p, 'salvager') && p.reserved.some(r => r.id === card.id)) d += 1;
   if (card.tier === 1 && eventIs(state, 'solarWind')) d++;
+  if (card.tier === 1 && hasContract(p, 'fleet')) d++;
+  if (card.tier === 2 && hasContract(p, 'network')) d++;
+  if (card.tier === 3 && hasContract(p, 'deepCore')) d += 2;
   return d;
 }
 
@@ -200,7 +211,8 @@ export function charterShortfall(p, charter) {
 }
 
 function charterSlack(state, p, charter) {
-  return (eventIs(state, 'charterRush') && charter.kind === 2 ? 1 : 0) + (hasCaptain(p, 'diplomat') && charter.kind >= 3 ? 1 : 0);
+  return (eventIs(state, 'charterRush') && charter.kind === 2 ? 1 : 0) + (hasCaptain(p, 'diplomat') && charter.kind >= 3 ? 1 : 0) +
+    (hasContract(p, 'patronage') ? 1 : 0);
 }
 
 export function eligibleCharters(state, p) {
@@ -212,16 +224,37 @@ function contractMet(state, p, id) {
   for (const cid of p.cards) tiers[CARDS[cid].tier]++;
   const b = bonuses(p);
   switch (id) {
-    case 'deepCore': return tiers[3] >= 2;
-    case 'network': return tiers[2] >= 6;
-    case 'fleet': return tiers[1] >= 7;
-    case 'spectrum': return COLORS.every(c => b[c] >= 2);
-    case 'specialist': return COLORS.some(c => b[c] >= 4);
-    case 'patronage': return p.charters.length >= 2;
-    case 'magnate': return p.cards.length >= 11;
+    case 'fleet': return tiers[1] >= 3;
+    case 'network': return tiers[2] >= 2;
+    case 'deepCore': return COLORS.filter(c => b[c] >= 2).length >= 3;
+    case 'spectrum': return COLORS.every(c => b[c] >= 1);
+    case 'specialist': return COLORS.some(c => b[c] >= 3);
+    case 'patronage': return p.cards.length >= 5;
+    case 'magnate': return p.cards.length >= 8;
     default: return false;
   }
 }
+
+// Each part of a citadel's requirement with what the player has and needs.
+// `extra` is an optional card id counted as if the player already owned it.
+export function citadelProgress(state, p, id, extra = null) {
+  const req = citadelDef(id).req;
+  const cards = extra == null ? p.cards : [...p.cards, extra];
+  const b = Object.fromEntries(COLORS.map(c => [c, 0]));
+  const tiers = { 1: 0, 2: 0, 3: 0 };
+  for (const cid of cards) { b[CARDS[cid].color]++; tiers[CARDS[cid].tier]++; }
+  const pts = score(state, p) + (extra == null ? 0 : CARDS[extra].points);
+  const out = [{ k: 'pts', have: pts, need: req.pts }];
+  for (const [c, n] of Object.entries(req.col || {})) out.push({ k: 'col', c, have: b[c], need: n });
+  if (req.same) out.push({ k: 'same', have: Math.max(...COLORS.map(c => b[c])), need: req.same });
+  if (req.every) out.push({ k: 'every', have: Math.min(...COLORS.map(c => b[c])), need: req.every });
+  for (const [t, n] of Object.entries(req.tier || {})) out.push({ k: 'tier', t: +t, have: tiers[t], need: n });
+  if (req.cards) out.push({ k: 'cards', have: cards.length, need: req.cards });
+  if (req.charters) out.push({ k: 'charters', have: p.charters.length, need: req.charters });
+  return out;
+}
+
+export const citadelMet = (state, p, id, extra = null) => citadelProgress(state, p, id, extra).every(r => r.have >= r.need);
 
 // Whose decision the game is waiting for.
 export function waitingOn(state) {
@@ -345,7 +378,9 @@ function doTake(state, pi, action) {
     const min = takeTwoMin(state, p);
     if (state.bank[c] < min) return `You can only take 2 ${c} when the bank has at least ${min}`;
     state.bank[c] -= 2; p.tokens[c] += 2;
-    log(state, pi, 'take2', { p: pi, c });
+    const gain = {};
+    if (hasContract(p, 'specialist')) grant(state, p, c, 1, gain);
+    log(state, pi, 'take2', { p: pi, c, gain });
   } else {
     if (new Set(cols).size !== cols.length) return 'Take different colours, or exactly 2 of one colour';
     if (cols.length > maxDifferent(state, p)) return `Take at most ${maxDifferent(state, p)} different crystals`;
@@ -406,6 +441,7 @@ function doBuy(state, pi, action) {
   if (card.tier === 3 && eventIs(state, 'bounty')) bonus += 2;
   if (card.tier === 2 && eventIs(state, 'marketCrash')) grant(state, p, WILD, 1, gain);
   if (eventIs(state, 'ionStorm')) grant(state, p, card.color, 1, gain);
+  if (hasContract(p, 'magnate')) grant(state, p, card.color, 1, gain);
   p.bonusPts += bonus;
   log(state, pi, 'build', { p: pi, card: id, pts: card.points + bonus, gain });
   state.lastAction = { seq: (state.lastAction?.seq || 0) + 1, pi, type: 'buy', cardId: id, fromReserve: !at };
@@ -445,13 +481,22 @@ function claimCharter(state, pi, id) {
 function finishTurn(state, pi) {
   const p = state.players[pi];
   for (const k of state.contracts) {
-    if (k.owner == null && contractMet(state, p, k.id)) {
-      k.owner = pi;
+    if (!hasContract(p, k.id) && contractMet(state, p, k.id)) {
       p.contracts.push(k.id);
-      log(state, pi, 'contract', { p: pi, k: k.id, pts: contractDef(k.id).points });
+      log(state, pi, 'contract', { p: pi, k: k.id });
     }
   }
-  if (!state.finalRound && score(state, p) >= state.settings.target) {
+  if (state.settings.modules.citadels) {
+    const found = p.citadel == null && state.citadels.find(id => citadelMet(state, p, id));
+    if (found) {
+      p.citadel = found;
+      log(state, pi, 'citadel', { p: pi, c: found, final: !state.finalRound });
+      state.finalRound = true;
+    } else if (!state.finalRound && score(state, p) >= CITADEL_BACKSTOP) {
+      state.finalRound = true;
+      log(state, pi, 'final', { p: pi, n: CITADEL_BACKSTOP });
+    }
+  } else if (!state.finalRound && score(state, p) >= state.settings.target) {
     state.finalRound = true;
     log(state, pi, 'final', { p: pi, n: state.settings.target });
   }
@@ -475,10 +520,11 @@ function finishTurn(state, pi) {
 
 function endGame(state) {
   state.phase = 'over';
-  const ranked = state.players.map((p, i) => ({ i, s: score(state, p), cards: p.cards.length }))
-    .sort((a, b) => b.s - a.s || a.cards - b.cards);
+  // With Citadels, players who founded one rank above everyone who didn't.
+  const ranked = state.players.map((p, i) => ({ i, f: p.citadel != null ? 1 : 0, s: score(state, p), cards: p.cards.length }))
+    .sort((a, b) => b.f - a.f || b.s - a.s || a.cards - b.cards);
   const best = ranked[0];
-  state.winners = ranked.filter(r => r.s === best.s && r.cards === best.cards).map(r => r.i);
+  state.winners = ranked.filter(r => r.f === best.f && r.s === best.s && r.cards === best.cards).map(r => r.i);
   state.ranking = ranked.map(r => r.i);
   log(state, null, 'over', { w: state.winners, n: best.s });
   return null;

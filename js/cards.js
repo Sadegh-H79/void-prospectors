@@ -136,12 +136,44 @@ export const EVENTS = [
   { id: 'meteor', name: 'Meteor Shower', text: 'Taking 3 or more different crystals also gives 1 Stardust.' },
 ];
 
+// Contracts: three public goals. Every player who meets one at the end of
+// their turn signs it and keeps its ability for the rest of the game. They
+// give no points. `goal` is what you need, `text` is the ability.
 export const CONTRACTS = [
-  { id: 'deepCore', name: 'Deep Core Survey', points: 2, text: 'Own 2 Tier III cards.' },
-  { id: 'network', name: 'Station Network', points: 2, text: 'Own 6 Tier II cards.' },
-  { id: 'fleet', name: 'Swarm Fleet', points: 2, text: 'Own 7 Tier I cards.' },
-  { id: 'spectrum', name: 'Full Spectrum', points: 3, text: 'Own at least 2 bonuses of every colour.' },
-  { id: 'specialist', name: 'Specialist', points: 2, text: 'Own 4 bonuses of one colour.' },
-  { id: 'patronage', name: 'Patronage', points: 2, text: 'Have 2 charters.' },
-  { id: 'magnate', name: 'Magnate', points: 2, text: 'Own 11 cards.' },
+  { id: 'fleet', name: 'Swarm Fleet', goal: 'Own 3 Tier I cards.', text: 'Tier I cards cost you 1 crystal less.' },
+  { id: 'network', name: 'Station Network', goal: 'Own 2 Tier II cards.', text: 'Tier II cards cost you 1 crystal less.' },
+  { id: 'deepCore', name: 'Deep Core Survey', goal: 'Own 2 bonuses in each of 3 colours.', text: 'Tier III cards cost you 2 crystals less.' },
+  { id: 'spectrum', name: 'Full Spectrum', goal: 'Own a bonus of every colour.', text: 'You may take 4 different crystals instead of 3.' },
+  { id: 'specialist', name: 'Specialist', goal: 'Own 3 bonuses of one colour.', text: 'When you take 2 crystals of one colour, take a 3rd one of it if the bank has one.' },
+  { id: 'patronage', name: 'Patronage', goal: 'Own 5 cards.', text: 'Charters join you while you are 1 bonus short.' },
+  { id: 'magnate', name: 'Magnate', goal: 'Own 8 cards.', text: 'Whenever you build a card, take 1 crystal of its colour if the bank has one.' },
 ];
+
+// Citadels: an optional end-game module. Instead of racing to a points
+// target, the first player to meet a citadel's requirement founds it and
+// starts the final round. Every citadel needs some points plus something
+// else. Several players may found the same citadel; each founds at most one.
+// Requirement keys: pts (points), col ({colour: bonuses}), same (bonuses of
+// any one colour), every (bonuses of every colour), tier ({tier: cards}),
+// cards (cards in total), charters.
+const CITADEL_GENERIC = [
+  { key: 'monolith', name: 'Monolith Citadel', req: { pts: 16 } },
+  { key: 'bastion', name: 'Bastion Citadel', req: { pts: 13, same: 4 } },
+  { key: 'prism', name: 'Prism Citadel', req: { pts: 12, every: 2 } },
+  { key: 'spire', name: 'Spire Citadel', req: { pts: 12, tier: { 3: 2 } } },
+  { key: 'harbor', name: 'Harbor Citadel', req: { pts: 13, charters: 1 } },
+  { key: 'warren', name: 'Warren Citadel', req: { pts: 11, cards: 12 } },
+  { key: 'foundry', name: 'Foundry Citadel', req: { pts: 12, tier: { 2: 5 } } },
+];
+
+function buildCitadels() {
+  const out = CITADEL_GENERIC.map(c => ({ ...c, id: c.key }));
+  // One per colour: 3 bonuses of that colour and 2 of the colour two steps round the wheel.
+  COLORS.forEach((color, ci) => {
+    out.push({ id: `col-${color}`, key: 'colour', color, name: `${COLOR_INFO[color].adj} Citadel`,
+      req: { pts: 11, col: { [color]: 3, [COLORS[rel(ci, 1)]]: 2 } } });
+  });
+  return out;
+}
+
+export const CITADELS = buildCitadels();
