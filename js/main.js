@@ -46,6 +46,9 @@ function init() {
   if (validRoomCode(room) && app.onlineOk) {
     const saved = loadSavedHost(room);
     if (saved && saved.lobby?.seats?.some(s => s.host && s.cid === app.cid)) return startHost(room, saved);
+    // A guest who reloads mid-game goes straight back in, under the same id,
+    // so the host gives them their seat again.
+    if (store.get('vp-guest-room') === room && app.name) return startGuest(room);
     app.joinCode = room;
   }
   const last = store.get('vp-last-room');
@@ -197,6 +200,8 @@ function startGuest(code) {
   app.role = 'guest';
   app.code = code;
   app.link = inviteLink(code);
+  store.set('vp-guest-room', code);
+  setUrl(code);
   app.status = 'connecting';
   setScreen('lobby');
   app.net = new GuestNet(code, {
@@ -240,6 +245,7 @@ function clearUi() {
 
 function leave() {
   app.net?.close();
+  if (app.role === 'guest') store.del('vp-guest-room');
   if (app.host) clearTimeout(app.host.botTimer);
   if (app.role === 'local' && app.host?.state?.phase === 'over') forgetHost('local');
   Object.assign(app, {

@@ -17,7 +17,7 @@ An online space-mining card game for 2 to 4 players. Collect five kinds of cryst
 
 Open [the game](https://sadegh-h79.github.io/void-prospectors/), type a name and press **Create an online room**. Send the link to your friends. Add bots if you are fewer than you'd like, pick the modules, and launch. To host your own copy, see [DEPLOY.md](DEPLOY.md).
 
-The host's browser runs the game, so the host keeps their tab open. If the host reloads or loses connection, the game is saved in their browser and the room comes back on its own; friends reconnect automatically.
+The host's browser runs the game, so the host keeps their tab open. If the host reloads or loses connection, the game is saved in their browser and the room comes back on its own; friends reconnect automatically. A guest who reloads the page goes straight back to their seat without pressing Join again.
 
 ## How it works
 
