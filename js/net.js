@@ -2,6 +2,11 @@
 // free public signalling server. The host's browser runs the game; guests
 // connect straight to it with the room code in the link. No accounts, no
 // backend to pay for.
+//
+// The signalling server only knows the room while the host's browser keeps a
+// live connection to it, so most of this file is about keeping that link up
+// (background tabs, sleeping laptops, flaky Wi-Fi) and getting back quickly
+// when it drops, without ever giving up.
 
 const PREFIX = 'void-prospectors-v1-';
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
@@ -19,13 +24,91 @@ export function netAvailable() {
   return typeof window !== 'undefined' && typeof window.Peer === 'function' && typeof RTCPeerConnection === 'function';
 }
 
-function peerOptions() {
-  // Optional TURN servers can be added in config.js for players behind strict
-  // NATs (see DEPLOY.md). STUN alone works for most home networks.
-  const extra = (window.VP_CONFIG && window.VP_CONFIG.iceServers) || [];
-  const opts = { debug: 1, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }, ...extra] } };
-  if (window.VP_CONFIG && window.VP_CONFIG.peerServer) Object.assign(opts, window.VP_CONFIG.peerServer);
+const STUN = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun.cloudflare.com:3478' },
+  { urls: 'stun:global.stun.twilio.com:3478' },
+];
+
+// TURN relays from config.js: either a fixed list, or a URL that returns one
+// (Metered's free plan hands out credentials that way). Fetched once.
+let turnPromise = null;
+function turnServers() {
+  const cfg = window.VP_CONFIG || {};
+  if (!turnPromise) {
+    turnPromise = (async () => {
+      const list = Array.isArray(cfg.iceServers) ? [...cfg.iceServers] : [];
+      if (cfg.iceServersUrl) {
+        try {
+          const ctl = new AbortController();
+          const timer = setTimeout(() => ctl.abort(), 6000);
+          const r = await fetch(cfg.iceServersUrl, { signal: ctl.signal });
+          clearTimeout(timer);
+          const got = await r.json();
+          if (Array.isArray(got)) list.push(...got);
+        } catch (e) { console.warn('Could not load relay servers', e); turnPromise = null; }
+      }
+      return list;
+    })();
+  }
+  return turnPromise;
+}
+
+async function peerOptions() {
+  const opts = { debug: 1, pingInterval: 4000, config: { iceServers: [...STUN, ...(await turnServers())] } };
+  const cfg = window.VP_CONFIG || {};
+  if (cfg.peerServer) Object.assign(opts, cfg.peerServer);
   return opts;
+}
+
+// Calls fn when the page comes back to the front or the network returns,
+// which is exactly when a dropped connection should be retried at once.
+function onWake(fn) {
+  const vis = () => { if (document.visibilityState === 'visible') fn(); };
+  document.addEventListener('visibilitychange', vis);
+  window.addEventListener('online', fn);
+  window.addEventListener('pageshow', fn);
+  return () => {
+    document.removeEventListener('visibilitychange', vis);
+    window.removeEventListener('online', fn);
+    window.removeEventListener('pageshow', fn);
+  };
+}
+
+// Browsers slow a hidden tab's timers to once a minute after a few minutes and
+// may freeze it, which kills the heartbeat to the signalling server and makes
+// the room vanish for anyone trying to join. A page with an open WebRTC data
+// channel is exempt, so the host keeps a tiny one to itself.
+class KeepAwake {
+  async start() {
+    try {
+      const a = (this.a = new RTCPeerConnection());
+      const b = (this.b = new RTCPeerConnection());
+      a.onicecandidate = e => e.candidate && b.addIceCandidate(e.candidate).catch(() => {});
+      b.onicecandidate = e => e.candidate && a.addIceCandidate(e.candidate).catch(() => {});
+      b.ondatachannel = e => { this.rx = e.channel; };
+      this.tx = a.createDataChannel('keepawake');
+      await a.setLocalDescription(await a.createOffer());
+      await b.setRemoteDescription(a.localDescription);
+      await b.setLocalDescription(await b.createAnswer());
+      await a.setRemoteDescription(b.localDescription);
+    } catch { /* not essential */ }
+    // Phones: keep the screen on while hosting, if allowed.
+    this.wakeLock();
+    this.offWake = onWake(() => this.wakeLock());
+  }
+
+  async wakeLock() {
+    try {
+      if (this.lock && !this.lock.released) return;
+      if (navigator.wakeLock && document.visibilityState === 'visible') this.lock = await navigator.wakeLock.request('screen');
+    } catch { /* not allowed: fine */ }
+  }
+
+  stop() {
+    this.offWake?.();
+    try { this.a?.close(); this.b?.close(); this.lock?.release(); } catch { /* ignore */ }
+  }
 }
 
 export class HostNet {
@@ -35,39 +118,96 @@ export class HostNet {
     this.conns = new Map();
     this.tries = 0;
     this.closed = false;
+    this.timer = null;
+    this.awake = new KeepAwake();
   }
 
   start() {
+    this.awake.start();
+    this.offWake = onWake(() => this.check(true));
+    // Watchdog: whatever went wrong, get the room back on the server.
+    this.watch = setInterval(() => this.check(false), 5000);
+    this.open();
+  }
+
+  async open() {
     if (this.closed) return;
-    const peer = (this.peer = new window.Peer(PREFIX + this.code, peerOptions()));
-    peer.on('open', () => { this.tries = 0; this.h.onStatus?.('online'); this.h.onOpen?.(); });
-    peer.on('connection', conn => {
-      conn.on('open', () => this.conns.set(conn.connectionId, conn));
-      conn.on('data', d => { if (d && typeof d === 'object') this.h.onMessage(conn.connectionId, d); });
-      const gone = () => { if (this.conns.delete(conn.connectionId)) this.h.onLeave(conn.connectionId); };
-      conn.on('close', gone);
-      conn.on('error', gone);
+    clearTimeout(this.timer);
+    this.timer = null;
+    const opts = await peerOptions();
+    if (this.closed) return;
+    const peer = (this.peer = new window.Peer(PREFIX + this.code, opts));
+    this.everOpen = false;
+    this.openedAt = Date.now();
+    peer.on('open', () => {
+      if (peer !== this.peer) return;
+      this.tries = 0;
+      this.everOpen = true;
+      this.h.onStatus?.('online');
+      this.h.onOpen?.();
     });
+    peer.on('connection', conn => this.accept(conn));
     peer.on('disconnected', () => {
-      // Lost the signalling server; existing game connections keep working.
+      if (peer !== this.peer || this.closed) return;
+      // Lost the signalling server; game connections that are already open keep working.
       this.h.onStatus?.('reconnecting');
-      setTimeout(() => { if (!this.closed && !peer.destroyed) peer.reconnect(); }, 1500);
+      this.later(1000);
     });
+    peer.on('close', () => { if (peer === this.peer && !this.closed) this.later(1000); });
     peer.on('error', err => {
+      if (peer !== this.peer || this.closed) return;
       if (err.type === 'unavailable-id') {
-        // Usually our own previous tab still holding the room; the server frees
-        // it within a minute.
+        // The server still holds our room from a connection that just died
+        // (or a reload). It lets go within about a minute: keep trying.
         this.h.onStatus?.('claiming');
-        peer.destroy();
-        if (++this.tries < 40) setTimeout(() => this.start(), 3000);
-        else this.h.onStatus?.('failed');
-      } else if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error' || err.type === 'socket-closed') {
-        this.h.onStatus?.('reconnecting');
-        if (peer.destroyed) setTimeout(() => this.start(), 3000);
+        this.later(Math.min(2000 + this.tries * 500, 6000));
       } else if (err.type === 'browser-incompatible') {
         this.h.onStatus?.('failed');
+      } else if (err.type !== 'peer-unavailable') {
+        this.h.onStatus?.('reconnecting');
+        this.later(Math.min(1000 * 1.5 ** this.tries, 8000));
       }
     });
+  }
+
+  accept(conn) {
+    conn.on('open', () => this.conns.set(conn.connectionId, conn));
+    conn.on('data', d => { if (d && typeof d === 'object') this.h.onMessage(conn.connectionId, d); });
+    const gone = () => { if (this.conns.delete(conn.connectionId)) this.h.onLeave(conn.connectionId); };
+    conn.on('close', gone);
+    conn.on('error', gone);
+    // A guest that never finishes connecting (blocked network) shouldn't linger.
+    setTimeout(() => { if (!conn.open) conn.close(); }, 30000);
+  }
+
+  // Schedule one recovery step. Reconnecting keeps the live game connections;
+  // only a peer that is fully destroyed (or never got its room) is rebuilt.
+  later(ms) {
+    if (this.closed || this.timer) return;
+    this.tries++;
+    this.timer = setTimeout(() => { this.timer = null; this.recover(); }, ms);
+  }
+
+  recover() {
+    const p = this.peer;
+    if (this.closed || !p || p.open) return;
+    if (!p.destroyed && !p.disconnected) {
+      // Still opening. Give it a while, then start over.
+      if (Date.now() - this.openedAt < 20000) return;
+    } else if (!p.destroyed && this.everOpen && this.tries <= 20) {
+      try { p.reconnect(); return; } catch { /* rebuild below */ }
+    }
+    try { p.destroy(); } catch { /* ignore */ }
+    this.open();
+  }
+
+  check(now) {
+    const p = this.peer;
+    if (this.closed || !p || this.timer) return;
+    if (p.destroyed || p.disconnected || (!p.open && Date.now() - this.openedAt > 20000)) {
+      if (now) this.recover();
+      else this.later(0);
+    }
   }
 
   send(connId, msg) {
@@ -82,6 +222,10 @@ export class HostNet {
 
   close() {
     this.closed = true;
+    clearTimeout(this.timer);
+    clearInterval(this.watch);
+    this.offWake?.();
+    this.awake.stop();
     this.peer?.destroy();
   }
 }
@@ -92,57 +236,105 @@ export class GuestNet {
     this.h = h; // { onOpen, onMessage(msg), onClose, onStatus(text) }
     this.closed = false;
     this.backoff = 1000;
+    this.failed = 0; // direct-connection attempts that timed out while the host was online
   }
 
   start() {
+    this.offWake = onWake(() => this.wake());
+    this.open();
+  }
+
+  async open() {
     if (this.closed) return;
-    this.h.onStatus?.('connecting');
-    const peer = (this.peer = new window.Peer(undefined, peerOptions()));
-    peer.on('open', () => this.connect());
+    this.h.onStatus?.(this.failed >= 2 ? 'blocked' : 'connecting');
+    const opts = await peerOptions();
+    if (this.closed) return;
+    const peer = (this.peer = new window.Peer(undefined, opts));
+    const serverTimer = setTimeout(() => {
+      if (peer === this.peer && !peer.open && !this.closed) { this.h.onStatus?.('no-server'); this.retry(true); }
+    }, 15000);
+    peer.on('open', () => { clearTimeout(serverTimer); if (peer === this.peer) this.connect(); });
     peer.on('error', err => {
+      if (peer !== this.peer || this.closed) return;
       if (err.type === 'peer-unavailable') {
+        this.failed = 0;
+        this.conn = null;
         this.h.onStatus?.('host-offline');
         this.retry();
-      } else if (['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected'].includes(err.type)) {
-        this.h.onStatus?.('reconnecting');
+      } else if (err.type === 'browser-incompatible') {
+        this.h.onStatus?.('failed');
+      } else {
+        this.h.onStatus?.(peer.open ? 'reconnecting' : 'no-server');
         this.retry(true);
       }
     });
-    peer.on('disconnected', () => { if (!this.closed && !peer.destroyed) peer.reconnect(); });
+    peer.on('disconnected', () => {
+      // The signalling server is only needed to set a connection up. If the
+      // game connection is open, just quietly get back on the server.
+      if (peer !== this.peer || this.closed) return;
+      setTimeout(() => { if (peer === this.peer && !peer.destroyed && peer.disconnected) { try { peer.reconnect(); } catch { /* ignore */ } } }, 1000);
+    });
   }
 
   connect() {
     if (this.closed) return;
+    if (!this.conn?.open) this.h.onStatus?.(this.failed >= 2 ? 'blocked' : 'joining');
     const conn = (this.conn = this.peer.connect(PREFIX + this.code, { reliable: true }));
     let opened = false;
-    const timer = setTimeout(() => { if (!opened) { conn.close(); this.retry(); } }, 12000);
+    const direct = () => {
+      // The server knew the host (no "unavailable" error) but no direct link
+      // formed: usually a network that blocks peer-to-peer traffic.
+      clearTimeout(timer);
+      if (opened || conn !== this.conn || this.closed) return;
+      this.conn = null;
+      this.failed++;
+      try { conn.close(); } catch { /* ignore */ }
+      if (this.failed >= 2) this.h.onStatus?.('blocked');
+      this.retry(this.failed % 2 === 0);
+    };
+    const timer = setTimeout(direct, 15000);
     conn.on('open', () => {
       opened = true;
       clearTimeout(timer);
       this.backoff = 1000;
+      this.failed = 0;
       this.h.onStatus?.('online');
       this.h.onOpen?.();
     });
     conn.on('data', d => { if (d && typeof d === 'object') this.h.onMessage(d); });
-    conn.on('close', () => {
-      clearTimeout(timer);
+    const lost = () => {
+      if (!opened) return direct();
       if (this.conn !== conn || this.closed) return;
+      this.conn = null;
       this.h.onClose?.();
       this.h.onStatus?.('reconnecting');
       this.retry();
-    });
+    };
+    conn.on('close', lost);
+    conn.on('error', lost);
+  }
+
+  // Back in front or back online: try again right away.
+  wake() {
+    if (this.closed || this.conn?.open) return;
+    clearTimeout(this.pending);
+    this.pending = null;
+    this.backoff = 1000;
+    this.retry(!this.peer || this.peer.destroyed || this.peer.disconnected);
   }
 
   retry(fresh = false) {
     if (this.closed || this.pending) return;
+    const wait = this.backoff;
+    this.backoff = Math.min(this.backoff * 1.5, 5000);
     this.pending = setTimeout(() => {
       this.pending = null;
-      if (fresh || !this.peer || this.peer.destroyed || this.peer.disconnected) {
-        this.peer?.destroy();
-        this.start();
+      if (this.closed) return;
+      if (fresh || !this.peer || this.peer.destroyed || this.peer.disconnected || !this.peer.open) {
+        try { this.peer?.destroy(); } catch { /* ignore */ }
+        this.open();
       } else this.connect();
-    }, this.backoff);
-    this.backoff = Math.min(this.backoff * 1.6, 10000);
+    }, wait);
   }
 
   send(msg) {
@@ -153,6 +345,7 @@ export class GuestNet {
   close() {
     this.closed = true;
     clearTimeout(this.pending);
+    this.offWake?.();
     this.peer?.destroy();
   }
 }
