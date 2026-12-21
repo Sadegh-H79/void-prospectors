@@ -365,6 +365,8 @@ const handlers = {
     refresh();
   },
   leave: () => openModal({ kind: 'leave' }),
+  // game setup: a local table just goes back to the menu; an online room asks first, as Leave does
+  'lobby-back': () => (app.role === 'local' ? leave() : openModal({ kind: 'leave' })),
   'leave-confirm': () => leave(),
   'end-game': () => endGame(),
   autopilot: el => {

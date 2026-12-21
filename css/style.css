@@ -147,7 +147,7 @@ input.seat-name { min-height: 36px; padding: 6px 10px; }
 .chead { display: flex; justify-content: space-between; align-items: center; }
 .charter .pts { font-family: var(--title); font-size: 19px; color: var(--gold); }
 .chname { font-size: 11px; color: var(--dim); line-height: 1.2; min-height: 2.4em; }
-.reqs { display: flex; gap: 3px; flex-wrap: nowrap; }
+.reqs { display: flex; gap: 3px; flex-wrap: nowrap; justify-content: center; }
 /* A charter needs built cards, not tokens: each requirement is a tiny card in its colour. */
 .req {
   --rc: var(--ink); width: 18px; height: 25px; border-radius: 4px; display: grid; justify-items: center; align-content: center; gap: 0;
@@ -339,7 +339,7 @@ body.my-turn .dock { border-top-color: rgba(255, 204, 77, .55); }
 .choice.taken { opacity: .45; }
 .choice em { color: var(--gold); font-size: 13px; }
 .menu-lang { display: flex; justify-content: flex-end; margin-bottom: -10px; }
-.lobby-bar { grid-column: 1 / -1; display: flex; justify-content: flex-end; margin-bottom: -6px; }
+.lobby-bar { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; margin-bottom: -6px; }
 .btn.lang { font-family: Vazirmatn, Inter, system-ui, sans-serif; }
 .btn.lang .l-short { display: none; }
 @media (max-width: 720px), (orientation: landscape) and (max-height: 520px) {

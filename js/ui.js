@@ -139,7 +139,7 @@ export function lobbyHtml(app) {
       <input type="checkbox" data-act="module" data-k="${k}" ${m[k] ? 'checked' : ''} ${isHost ? '' : 'disabled'}>
       <span><b>${title}</b><br>${text}</span></label>`;
   return `<div class="lobby">
-    <div class="lobby-bar">${langButton()}</div>
+    <div class="lobby-bar"><button class="btn small" data-act="lobby-back" type="button">${t('back')}</button>${langButton()}</div>
     <div class="panel">
       <h2>${app.role === 'local' ? t('localGame') : t('room', { code: esc(L.code) })}</h2>
       ${app.role !== 'local' ? `
