@@ -36,7 +36,7 @@ Then open the address it prints. Online rooms work from `localhost` too, but you
 
 **"Still trying to connect directly to the host"** means both browsers found each other but a network (often mobile data, a VPN, or an office network) blocks the direct link. The friend can try switching between Wi-Fi and mobile data or toggling their VPN. The permanent fix is a free TURN relay, which passes the traffic through a server when a direct link isn't possible:
 
-1. Sign up for the free plan at metered.ca (TURN server, about 20 GB a month free, plenty for a board game).
+1. Sign up for a free relay. ExpressTURN (expressturn.com) needs only an email and gives 1,000 GB a month; this game already uses one. Metered (metered.ca) also works (TURN server, about 20 GB a month free, plenty for a board game).
 2. In the Metered dashboard, create a TURN credential and copy the "credentials API" link. It looks like `https://YOUR-APP.metered.live/api/v1/turn/credentials?apiKey=...`.
 3. Put it in `js/config.js`:
 
