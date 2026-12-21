@@ -32,16 +32,25 @@ Then open the address it prints. Online rooms work from `localhost` too, but you
 
 ## If a friend can't connect
 
-The game connects players directly (WebRTC). That works on almost all home Wi-Fi and most mobile networks. A few strict networks (some offices, universities, or mobile carriers) block direct connections; those players see "Connecting…" forever. The fix is a TURN relay server:
+**"The room isn't reachable right now"** means the host's browser isn't registered with the connection server. Keep the game tab open (it can be in the background) and the computer awake. The game reconnects on its own, and a guest who is waiting joins automatically as soon as the room is back.
 
-1. Get free TURN credentials, for example from Metered (metered.ca, free tier) or Cloudflare Calls TURN.
-2. Put them in `js/config.js`:
+**"Still trying to connect directly to the host"** means both browsers found each other but a network (often mobile data, a VPN, or an office network) blocks the direct link. The friend can try switching between Wi-Fi and mobile data or toggling their VPN. The permanent fix is a free TURN relay, which passes the traffic through a server when a direct link isn't possible:
+
+1. Sign up for the free plan at metered.ca (TURN server, about 20 GB a month free, plenty for a board game).
+2. In the Metered dashboard, create a TURN credential and copy the "credentials API" link. It looks like `https://YOUR-APP.metered.live/api/v1/turn/credentials?apiKey=...`.
+3. Put it in `js/config.js`:
+
+```js
+iceServersUrl: 'https://YOUR-APP.metered.live/api/v1/turn/credentials?apiKey=YOUR_KEY',
+```
+
+Or list servers directly:
 
 ```js
 iceServers: [{ urls: 'turn:YOUR_TURN_HOST:3478', username: 'USER', credential: 'PASS' }],
 ```
 
-3. Upload the changed file.
+4. Upload the changed file. The relay is only used when a direct connection fails.
 
 The free public PeerJS signalling server (0.peerjs.com) is only used to introduce players to each other. If it's ever down, you can run your own (`npx peer --port 9000`) and set `peerServer` in `js/config.js`.
 

@@ -260,7 +260,8 @@ export class GuestNet {
         this.failed = 0;
         this.conn = null;
         this.h.onStatus?.('host-offline');
-        this.retry();
+        // A fresh signalling connection reports "unavailable" reliably each time.
+        this.retry(true);
       } else if (err.type === 'browser-incompatible') {
         this.h.onStatus?.('failed');
       } else {
