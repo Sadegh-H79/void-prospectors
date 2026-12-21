@@ -79,7 +79,7 @@ const GEM_DEFS = Object.entries(GEM_INK).map(([c, [, light, mid, dark]]) =>
 
 // n: optional number printed in the middle of the crystal (costs).
 export function gem(color, size = 24, extra = '', n = null) {
-  const num = n == null ? '' : `<text x="12" y="${color === 'verdite' ? 15.4 : 12.4}" class="gem-n">${n}</text>`;
+  const num = n == null ? '' : `<text x="12" y="${color === 'verdite' ? 14.5 : 12.4}" class="gem-n">${n}</text>`;
   return `<svg class="gem g-${color}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" ${extra}>${GEM_BODY[color]}${num}</svg>`;
 }
 
