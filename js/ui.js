@@ -21,6 +21,12 @@ export const langButton = (cls = 'btn small') => `<button class="${cls} lang" da
 
 // ---------- small pieces ----------
 
+// Crystals are always called by name, in their own colour. cw() is one crystal's
+// name; rich() escapes a plain text and colours every crystal name in it.
+const cw = c => `<span class="lc lc-${c}">${esc(cname(c))}</span>`;
+const rich = text => TOKEN_TYPES.reduce(
+  (s, c) => s.replace(new RegExp(`(?<!\\p{L})${cname(c)}(?!\\p{L})`, 'gu'), cw(c)), esc(text));
+
 // need: what you still have to pay for each colour (assist mode or the focus panel).
 // Colours you already fully cover are dimmed; reduced ones show the smaller number.
 function costPips(cost, need) {
@@ -260,14 +266,14 @@ function eventBar(v) {
   const total = v.players.length + 1;
   return `<button class="evbar" data-act="show-events" style="--ev:${eventLook(v.event).c}">
     ${eventIcon(v.event)}
-    <b class="evname">${esc(eventName(v.event))}</b><span class="evtext">${esc(eventText(v.event))}</span>
+    <b class="evname">${esc(eventName(v.event))}</b><span class="evtext">${rich(eventText(v.event))}</span>
     <span class="evmeta"><span class="evdots" role="img" aria-label="${esc(t('turnsLeft', v.eventTurns))}" title="${esc(t('turnsLeft', v.eventTurns))}">${Array.from({ length: total }, (_, i) => `<i class="${i < v.eventTurns ? 'on' : ''}"></i>`).join('')}</span>
     ${v.nextEvent ? `<span class="evnext" style="--ev:${eventLook(v.nextEvent).c}"><em>${t('nextEvent')}:</em> ${eventIcon(v.nextEvent)}<span>${esc(eventName(v.nextEvent))}</span></span>` : ''}</span>
   </button>`;
 }
 
 // The large card shown for a moment when a new event starts.
-export const eventSplash = id => `<div class="evsplash" style="--ev:${eventLook(id).c}" role="status">${eventIcon(id)}<b>${esc(eventName(id))}</b><p>${esc(eventText(id))}</p></div>`;
+export const eventSplash = id => `<div class="evsplash" style="--ev:${eventLook(id).c}" role="status">${eventIcon(id)}<b>${esc(eventName(id))}</b><p>${rich(eventText(id))}</p></div>`;
 
 export function boardHtml(app) {
   const v = app.view;
@@ -293,8 +299,8 @@ export function boardHtml(app) {
     const signers = v.players.filter(p => hasContract(p, k.id)).map(p => p.name);
     const mine = me && hasContract(me, k.id);
     return `<div class="contract${mine ? ' done' : ''}"><b>${esc(contractName(k.id))}</b>
-      <span class="goal">${t('goal')} ${esc(contractGoal(k.id))}</span>
-      <span class="ability">${t('ability')} ${esc(contractText(k.id))}</span>
+      <span class="goal">${t('goal')} ${rich(contractGoal(k.id))}</span>
+      <span class="ability">${t('ability')} ${rich(contractText(k.id))}</span>
       ${signers.length ? `<em>${t('signedBy', { names: esc(listJoin(signers)) })}</em>` : ''}</div>`;
   }).join('')}</div>` : '';
   const citadels = v.citadels?.length ? `<div class="contracts citadels"><h4>${t('citadels')}</h4>${v.citadels.map(id => citadelHtml(v, me, id)).join('')}</div>` : '';
@@ -305,10 +311,10 @@ export function boardHtml(app) {
     ${citadels || contracts ? `<div class="goals">${citadels}${contracts}</div>` : ''}`;
 }
 
-// A citadel's requirement as one line of text, for the rules.
+// A citadel's requirement as one line of HTML, for the rules.
 function citadelReqText(id) {
   return listJoin(citadelProgress({ players: [] , settings: {} }, { cards: [], charters: [], contracts: [], bonusPts: 0 }, id)
-    .map(r => t('citReq.' + r.k, { n: r.need, color: r.c ? cname(r.c) : '', tier: ROMAN[r.t] || '' })));
+    .map(r => t('citReq.' + r.k, { n: r.need, color: r.c ? cw(r.c) : '', tier: ROMAN[r.t] || '' })));
 }
 
 // One citadel tile: each requirement as a chip, ticked off for the viewer.
@@ -316,9 +322,9 @@ function citadelHtml(v, me, id) {
   const prog = citadelProgress(v, me || v.players[0], id);
   const parts = prog.map(r => {
     const done = me && r.have >= r.need;
-    const label = t('citReq.' + r.k, { n: r.need, color: r.c ? cname(r.c) : '', tier: ROMAN[r.t] || '' });
+    const label = t('citReq.' + r.k, { n: r.need, color: r.c ? cw(r.c) : '', tier: ROMAN[r.t] || '' });
     const icon = r.k === 'col' ? gem(r.c, 12) : '';
-    return `<span class="creq${done ? ' done' : ''}${r.c ? ` lc-${r.c}` : ''}">${icon}${esc(label)}${me ? ` <i dir="ltr">${Math.min(r.have, r.need)}/${r.need}</i>` : ''}</span>`;
+    return `<span class="creq${done ? ' done' : ''}${r.c ? ` lc-${r.c}` : ''}">${icon}<bdi>${label}</bdi>${me ? ` <i dir="ltr">${Math.min(r.have, r.need)}/${r.need}</i>` : ''}</span>`;
   }).join('');
   const founders = v.players.filter(p => p.citadel === id).map(p => p.name);
   return `<div class="contract citadel${me && me.citadel === id ? ' done' : ''}"><b>${esc(citadelName(id))}</b>
@@ -371,7 +377,6 @@ export function playersHtml(app) {
 
 // Each log entry is a key plus arguments from the engine; turn it into text in
 // the reader's language with crystal words and card names in their colour.
-const cw = c => `<span class="lc lc-${c}">${esc(cname(c))}</span>`;
 const cardW = id => `<span class="lc lc-${CARDS[id].color}">${esc(cardName(CARDS[id]))}</span>`;
 const tokensW = obj => listJoin(Object.entries(obj || {}).filter(([, n]) => n > 0).map(([c, n]) => `${n} ${cw(c)}`));
 const gainW = g => (g && Object.keys(g).length ? ` (${Object.entries(g).map(([c, n]) => `+${n} ${cw(c)}`).join(t('comma'))})` : '');
@@ -382,7 +387,7 @@ function logLine(l, v) {
   switch (l.k) {
     case 'captainsDraft': return t('L.captainsDraft', { p: pn(a.p) });
     case 'first': return t('L.first', { p: pn(a.p) });
-    case 'event': case 'newEvent': return t('L.' + l.k, { e: esc(eventName(a.e)), text: esc(eventText(a.e)) });
+    case 'event': case 'newEvent': return t('L.' + l.k, { e: esc(eventName(a.e)), text: rich(eventText(a.e)) });
     case 'signs': return t('L.signs', { p: pn(a.p), cap: `<b>${esc(captainName(a.cap))}</b>` });
     case 'returns': return t('L.returns', { p: pn(a.p), t: tokensW(a.t) });
     case 'pass': return t('L.pass', { p: pn(a.p) });
@@ -392,7 +397,7 @@ function logLine(l, v) {
     case 'drift': return t('L.drift', { p: pn(a.p), card: cardW(a.card) });
     case 'build': return t('L.build', { p: pn(a.p), card: cardW(a.card), pts: a.pts ? t('L.pts', { n: a.pts }) : '', gain: gainW(a.gain) });
     case 'charter': return t('L.charter', { p: pn(a.p), ch: `<b>${esc(charterName(CHARTERS[a.ch]))}</b>`, n: a.pts });
-    case 'contract': return t('L.contract', { p: pn(a.p), k: `<b>${esc(contractName(a.k))}</b>`, text: esc(contractText(a.k)) });
+    case 'contract': return t('L.contract', { p: pn(a.p), k: `<b>${esc(contractName(a.k))}</b>`, text: rich(contractText(a.k)) });
     case 'citadel': return t('L.citadel', { p: pn(a.p), c: `<b>${esc(citadelName(a.c))}</b>` }) + (a.final ? ' ' + t('L.finalNow') : '');
     case 'final': return t('L.final', { p: pn(a.p), n: a.n });
     case 'over': return t('L.over', [listJoin(a.w.map(pn)), a.n, a.w.length]);
@@ -467,11 +472,11 @@ function actionHtml(app, v, me) {
     const short = pay ? 0 : COLORS.reduce((s, c) => s + Math.max(0, need[c] - me.tokens[c]), 0) - me.tokens[WILD];
     return `<div class="focus">${cardHtml(card, { static: true, need: app.assist ? assistNeed(v, me, card) : need })}
       <div class="focus-info">
-        <p><b>${esc(cardName(card))}</b> · ${t('ptsGives', { pts: card.points, gem: gem(card.color, 16), color: esc(cname(card.color)) })}</p>
+        <p><b>${esc(cardName(card))}</b> · ${t('ptsGives', { pts: card.points, gem: gem(card.color, 16), color: cw(card.color) })}</p>
         <p class="hint">${pay ? t('youPay', { pay: payTxt }) : t('short', short)}</p>
         <div class="row">
           <button class="btn primary" data-act="buy" ${canAct && pay ? '' : 'disabled'}>${t('build')}</button>
-          ${own ? '' : `<button class="btn" data-act="reserve" ${canPickRes && canRes ? '' : 'disabled'}>${v.bank[WILD] && v.phase !== 'reserve' ? t('reserveStardust') : t('reserve')}${eventMark(v, 'reserve')}</button>`}
+          ${own ? '' : `<button class="btn" data-act="reserve" ${canPickRes && canRes ? '' : 'disabled'}>${v.bank[WILD] && v.phase !== 'reserve' ? rich(t('reserveStardust')) : t('reserve')}${eventMark(v, 'reserve')}</button>`}
           <button class="btn ghost" data-act="unfocus">${t('close')}</button>
         </div>
         ${myTurn ? '' : `<p class="hint">${t('waitTurn')}</p>`}
@@ -489,7 +494,7 @@ function actionHtml(app, v, me) {
     return `<p>${t('waitingFor', { name: bdi(who.name) })}</p><p class="hint">${t('tapAnyCard')}</p>`;
   }
   if (v.phase === 'reserve') {
-    return `<p>${t('reserveMore', { n: Math.min(v.pending.left, reserveLimit(v, me) - me.reserved.length) })}</p>
+    return `<p>${rich(t('reserveMore', { n: Math.min(v.pending.left, reserveLimit(v, me) - me.reserved.length) }))}</p>
       <div class="row"><button class="btn primary" data-act="end-reserve">${t('reserveDone')}</button></div>`;
   }
   if (app.sel.length) {
@@ -521,13 +526,13 @@ export function captainsModal(app) {
     <div class="choices">${v.captainPool.map(id => {
       const mine = picker === app.seat && left.has(id);
       const by = owners(id);
-      return `<button class="choice" data-act="pick-captain" data-id="${id}" ${mine ? '' : 'disabled'}><b>${esc(captainName(id))}</b><span>${esc(captainText(id))}</span>${by ? `<em>${t('chosenBy', { name: by })}</em>` : ''}</button>`;
+      return `<button class="choice" data-act="pick-captain" data-id="${id}" ${mine ? '' : 'disabled'}><b>${esc(captainName(id))}</b><span>${rich(captainText(id))}</span>${by ? `<em>${t('chosenBy', { name: by })}</em>` : ''}</button>`;
     }).join('')}</div>`;
 }
 
 export function eventsModal(app) {
   const v = app.view;
-  const row = (label, id, extra = '') => `<div class="choice"><em>${label}${extra}</em><b>${esc(eventName(id))}</b><span>${esc(eventText(id))}</span></div>`;
+  const row = (label, id, extra = '') => `<div class="choice"><em>${label}${extra}</em><b>${esc(eventName(id))}</b><span>${rich(eventText(id))}</span></div>`;
   return `<h2>${t('eventsTitle')}</h2><div class="choices">${row(t('eventNow'), v.event, ` · ${t('turnsLeft', v.eventTurns)}`)}${v.nextEvent ? row(t('nextEvent'), v.nextEvent) : ''}</div>`;
 }
 
@@ -576,12 +581,13 @@ export function rulesHtml() {
   const g = c => gem(c, 18);
   const R = getLang() === 'fa' ? RULES_FA : RULES_EN;
   return R({
-    colors: COLORS.map(c => `${g(c)} ${esc(cname(c))}`).join(t('comma')),
-    wild: g(WILD),
-    events: EVENTS.filter(e => !e.id.startsWith('calm')).map(e => `<li><b>${esc(eventName(e.id))}:</b> ${esc(eventText(e.id))}</li>`).join(''),
-    captains: CAPTAINS.map(c => `<li><b>${esc(captainName(c.id))}:</b> ${esc(captainText(c.id))}</li>`).join(''),
-    contracts: CONTRACTS.map(c => `<li><b>${esc(contractName(c.id))}:</b> ${esc(contractGoal(c.id))} → ${esc(contractText(c.id))}</li>`).join(''),
-    citadels: CITADELS.filter(c => !c.color || c.color === COLORS[0]).map(c => `<li><b>${esc(c.color ? t('colourCitadels') : citadelName(c.id))}:</b> ${esc(citadelReqText(c.id))}</li>`).join(''),
+    colors: COLORS.map(c => `${g(c)} ${cw(c)}`).join(t('comma')),
+    wild: `${g(WILD)} ${cw(WILD)}`,
+    dust: cw(WILD),
+    events: EVENTS.filter(e => !e.id.startsWith('calm')).map(e => `<li><b>${esc(eventName(e.id))}:</b> ${rich(eventText(e.id))}</li>`).join(''),
+    captains: CAPTAINS.map(c => `<li><b>${esc(captainName(c.id))}:</b> ${rich(captainText(c.id))}</li>`).join(''),
+    contracts: CONTRACTS.map(c => `<li><b>${esc(contractName(c.id))}:</b> ${rich(contractGoal(c.id))} → ${rich(contractText(c.id))}</li>`).join(''),
+    citadels: CITADELS.filter(c => !c.color || c.color === COLORS[0]).map(c => `<li><b>${esc(c.color ? t('colourCitadels') : citadelName(c.id))}:</b> ${citadelReqText(c.id)}</li>`).join(''),
     backstop: CITADEL_BACKSTOP,
   });
 }
@@ -589,12 +595,12 @@ export function rulesHtml() {
 const RULES_EN = x => `<h2>How to play Void Prospectors</h2>
   <p>You run a mining outfit in the asteroid belt. Collect crystals, spend them on drill rigs, stations and megastructures, and win the backing of the great guilds. The first prospector to reach the target score (15 by default) triggers the final round; when everyone has had the same number of turns, the highest score wins. Ties go to whoever built fewer cards.</p>
   <h3>Crystals</h3>
-  <p>Five crystals: ${x.colors}. ${x.wild} Stardust is wild and stands in for any crystal, but you only get it by reserving.</p>
+  <p>Five crystals: ${x.colors}. ${x.wild} is wild and stands in for any crystal, but you only get it by reserving.</p>
   <h3>On your turn, do one thing</h3>
   <ul>
     <li><b>Take 3 different crystals</b> from the bank.</li>
     <li><b>Take 2 crystals of one colour</b>, only if the bank has at least 4 of it.</li>
-    <li><b>Reserve a card</b> from the board or the top of a deck, and take 1 Stardust. You can hold 3 reserved cards; only you can build them.</li>
+    <li><b>Reserve a card</b> from the board or the top of a deck, and take 1 ${x.dust}. You can hold 3 reserved cards; only you can build them.</li>
     <li><b>Build a card</b> from the board or your reserve by paying its cost.</li>
   </ul>
   <p>You can hold at most 10 tokens. If you go over, return tokens of your choice at the end of your turn.</p>
@@ -616,12 +622,12 @@ const RULES_EN = x => `<h2>How to play Void Prospectors</h2>
 const RULES_FA = x => `<h2>آموزش کاوشگران خلأ</h2>
   <p>تو یک گروه معدن‌کاوی در کمربند سیارک‌ها را اداره می‌کنی. کریستال جمع کن، آن‌ها را خرج دکل‌های حفاری، ایستگاه‌ها و ابرسازه‌ها کن و حمایت صنف‌های بزرگ را به دست بیاور. اولین کاوشگری که به امتیاز هدف برسد (به‌طور پیش‌فرض 15) دور آخر را شروع می‌کند؛ وقتی همه به یک تعداد نوبت بازی کردند، بیشترین امتیاز برنده است. در تساوی، کسی که کارت کمتری ساخته برنده است.</p>
   <h3>کریستال‌ها</h3>
-  <p>پنج کریستال: ${x.colors}. ${x.wild} گرد ستاره جوکر است و جای هر کریستالی را می‌گیرد، اما فقط با رزرو کردن به دستش می‌آوری.</p>
+  <p>پنج کریستال: ${x.colors}. ${x.wild} جوکر است و جای هر کریستالی را می‌گیرد، اما فقط با رزرو کردن به دستش می‌آوری.</p>
   <h3>در نوبتت یکی از این کارها را انجام بده</h3>
   <ul>
     <li><b>3 کریستال متفاوت</b> از بانک بردار.</li>
     <li><b>2 کریستال از یک رنگ</b> بردار، فقط اگر بانک دست‌کم 4 تا از آن رنگ داشته باشد.</li>
-    <li><b>یک کارت رزرو کن</b> از روی صفحه یا از بالای یک دسته، و 1 گرد ستاره بردار. می‌توانی 3 کارت رزرو داشته باشی و فقط خودت می‌توانی آن‌ها را بسازی.</li>
+    <li><b>یک کارت رزرو کن</b> از روی صفحه یا از بالای یک دسته، و 1 ${x.dust} بردار. می‌توانی 3 کارت رزرو داشته باشی و فقط خودت می‌توانی آن‌ها را بسازی.</li>
     <li><b>یک کارت بساز</b> از روی صفحه یا از رزروهایت، با پرداخت هزینه‌اش.</li>
   </ul>
   <p>حداکثر 10 ژتون می‌توانی نگه داری. اگر بیشتر شد، در پایان نوبتت ژتون‌هایی را که خودت انتخاب می‌کنی برگردان.</p>

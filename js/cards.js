@@ -143,9 +143,9 @@ export const CONTRACTS = [
   { id: 'network', name: 'Station Network', goal: 'Own 3 Tier II cards.', text: 'Tier II cards cost you 1 crystal less.' },
   { id: 'deepCore', name: 'Deep Core Survey', goal: 'Own 2 bonuses in each of 3 colours.', text: 'Building a Tier III card gives you 2 Stardust.' },
   { id: 'spectrum', name: 'Full Spectrum', goal: 'Own a bonus of every colour.', text: 'You may take 4 different crystals instead of 3.' },
-  { id: 'specialist', name: 'Specialist', goal: 'Own 3 white (Cryo Ice) cards.', text: 'When you take 2 crystals of one colour, take a 3rd one of it if the bank has one.' },
-  { id: 'patronage', name: 'Patronage', goal: 'Own 3 blue (Plasma) cards.', text: 'You may reserve 1 more card at a time (only the first brings Stardust).' },
-  { id: 'magnate', name: 'Magnate', goal: 'Own 3 red (Ferrite) cards.', text: 'Whenever you build a card, take 1 crystal of its colour if the bank has one.' },
+  { id: 'specialist', name: 'Specialist', goal: 'Own 3 Cryo Ice cards.', text: 'When you take 2 crystals of one colour, take a 3rd one of it if the bank has one.' },
+  { id: 'patronage', name: 'Patronage', goal: 'Own 3 Plasma cards.', text: 'You may reserve 1 more card at a time (only the first brings Stardust).' },
+  { id: 'magnate', name: 'Magnate', goal: 'Own 3 Ferrite cards.', text: 'Whenever you build a card, take 1 crystal of its colour if the bank has one.' },
 ];
 
 // Citadels: an optional end-game module. Instead of racing to a points
