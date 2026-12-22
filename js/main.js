@@ -441,9 +441,11 @@ document.addEventListener('submit', e => {
     const input = form.querySelector('input');
     const text = input.value.trim();
     if (!text) return;
+    // Clear first: for the host, sending re-renders at once and keepInput() would
+    // copy the sent text into the new box.
+    input.value = '';
     if (app.role === 'guest') app.net.send({ t: 'chat', text });
     else app.host?.chat(app.cid, text);
-    input.value = '';
   } else if (form.dataset.form === 'start') {
     (app.joinCode ? handlers.join : handlers.host)();
   }
