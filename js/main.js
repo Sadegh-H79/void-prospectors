@@ -344,6 +344,8 @@ const handlers = {
   buy: () => app.focus?.kind === 'card' && dispatch({ type: 'buy', cardId: app.focus.id }),
   reserve: () => app.focus?.kind === 'card' && dispatch({ type: 'reserve', cardId: app.focus.id }),
   'reserve-deck': () => app.focus?.kind === 'deck' && dispatch({ type: 'reserve', tier: app.focus.tier }),
+  drift: () => app.focus?.kind === 'card' && dispatch({ type: 'drift', cardId: app.focus.id }),
+  'end-reserve': () => dispatch({ type: 'endReserve' }),
   pass: () => dispatch({ type: 'pass' }),
   mytoken: el => {
     const v = app.view, me = v.players[app.seat], c = el.dataset.c;
@@ -355,6 +357,7 @@ const handlers = {
   },
   'clear-discard': () => { app.discard = {}; refresh(); },
   'do-discard': () => dispatch({ type: 'discard', tokens: { ...app.discard } }),
+  'show-events': () => openModal({ kind: 'events' }),
   'show-captains': () => openModal({ kind: 'captains' }),
   'pick-captain': el => { app.modal = null; dispatch({ type: 'pickCaptain', id: el.dataset.id }); },
   'show-charters': () => openModal({ kind: 'charters' }),
@@ -548,6 +551,7 @@ function renderModal() {
   let html = '';
   if (k === 'rules') html = UI.rulesHtml();
   else if (k === 'captains' && app.view) html = UI.captainsModal(app);
+  else if (k === 'events' && app.view?.event) html = UI.eventsModal(app);
   else if (k === 'charters' && app.view) html = UI.chartersModal(app);
   else if (k === 'results' && app.view) html = UI.resultsModal(app);
   else if (k === 'leave') html = UI.leaveModal(app);

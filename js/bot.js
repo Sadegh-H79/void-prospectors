@@ -5,7 +5,7 @@
 import { COLORS, WILD, CARDS, CHARTERS } from './cards.js';
 import {
   bonuses, score, effectiveCost, canAfford, tokenTotal, tokenLimit, reserveLimit,
-  maxDifferent, takeTwoMin, hasAnyMove, charterShortfall, captainsLeft,
+  maxDifferent, takeTwoMin, CHARTER_RUSH_POINTS, hasAnyMove, charterShortfall, captainsLeft,
   citadelDef, citadelProgress, citadelMet, CITADEL_BACKSTOP,
 } from './engine.js';
 
@@ -67,7 +67,31 @@ export function botAction(state, pi, opts = {}) {
   }
   if (state.phase === 'discard') return { type: 'discard', tokens: chooseDiscard(state, pi, state.pending.count) };
   if (state.phase === 'charter') return { type: 'charter', id: state.pending.options[0] };
+  if (state.phase === 'drift') return { type: 'drift', cardId: chooseDrift(state, pi, state.pending.tier) };
+  if (state.phase === 'reserve') return chooseExtraReserve(state, pi);
   return chooseMain(state, pi, o, rnd);
+}
+
+// How soon and how much a card pays off for a player.
+const utilOf = (state, p, id) => cardValue(state, p, bonuses(p), id) / turnsFor(gapOf(state, p, id).gap);
+
+// Orbital Drift: send away the card that helps the next player most and us least.
+function chooseDrift(state, pi, tier) {
+  const p = state.players[pi], q = state.players[(pi + 1) % state.players.length];
+  return state.market[tier].filter(id => id != null)
+    .map(id => ({ id, s: utilOf(state, q, id) - utilOf(state, p, id) }))
+    .sort((a, b) => b.s - a.s)[0].id;
+}
+
+// A second (or third) card in the same reserve action: take it when it is a
+// strong card, but keep one reserve slot free.
+function chooseExtraReserve(state, pi) {
+  const p = state.players[pi];
+  if (p.reserved.length >= reserveLimit(state, p) - 1) return { type: 'endReserve' };
+  const best = visibleCards(state).filter(id => CARDS[id].tier >= 2)
+    .map(id => ({ id, u: utilOf(state, p, id) })).sort((a, b) => b.u - a.u)[0];
+  const held = Math.max(...p.reserved.map(r => utilOf(state, p, r.id)));
+  return best && best.u >= held * 0.7 ? { type: 'reserve', cardId: best.id } : { type: 'endReserve' };
 }
 
 function visibleCards(state) {
@@ -94,7 +118,11 @@ function bonusWorth(state, p, b, color) {
 
 function cardValue(state, p, b, id) {
   const c = CARDS[id];
-  const extra = (c.tier === 3 && state.event === 'bounty' ? 2 : 0);
+  let extra = 0;
+  if (state.event === 'charterRush') {
+    const after = { cards: [...p.cards, id] };
+    if (state.charters.some(ch => charterShortfall(after, CHARTERS[ch]) === 0)) extra = CHARTER_RUSH_POINTS;
+  }
   return c.points + extra + bonusWorth(state, p, b, c.color);
 }
 
@@ -178,6 +206,11 @@ function chooseTake(state, p, tgt, second, rnd) {
     // Two of one colour when that's all the target is missing.
     const avail = cols.filter(c => state.bank[c] > 0);
     if (avail.length === 1 && tgt.short[avail[0]] >= 2 && state.bank[avail[0]] >= takeTwoMin(state, p)) return [avail[0], avail[0]];
+    // A pair also brings Stardust during a Meteor Shower.
+    if (state.event === 'meteor') {
+      const pair = avail.find(c => tgt.short[c] >= 2 && state.bank[c] >= takeTwoMin(state, p));
+      if (pair) return [pair, pair];
+    }
     cols.forEach(c => push(useful, c));
   }
   if (second) COLORS.filter(c => second.short[c] > 0).sort((a, b) => second.short[b] - second.short[a]).forEach(c => push(useful, c));

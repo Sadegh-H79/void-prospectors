@@ -207,3 +207,75 @@ Citadels: founders per game it was offered
 ```
 
 With every module on, seats stay even (2p 50.7/49.3, 3p 34.8/33.0/32.2, 4p 24.7–25.5%). Games are shorter (about 19 rounds) and the Financier captain does a bit better than before (edge 1.28), worth watching.
+
+## Captains, contracts and events rework (December 2026)
+
+This section replaces the older numbers above for these three modules.
+
+**Captains.** Financier: no starting Stardust, limit 12 (was 3 Stardust, limit 11). Diplomat: reserves 2 cards at a time, holds up to 4 (was charters at 1 short). Engineer: also starts with 1 Stardust. Making Tier III 2 cheaper (edge 1.37) or Tier II and III 1 cheaper (edge 1.62) was far too strong. Salvager: 2 Stardust, normal reserve limit of 3 (was 1 Stardust, limit 4). Several players may pick the same captain.
+
+**Contracts.** Specialist, Patronage and Magnate now ask for 3 white, 3 blue and 3 red cards. Patronage gives 1 more card per reserve action. Station Network needs 3 Tier II cards and Swarm Fleet 4 Tier I cards. Deep Core Survey gives 2 Stardust per Tier III card built instead of a discount of 2.
+
+**Reserving several cards.** Only the first card of a reserve action brings Stardust or the Quartermaster's crystals.
+
+**Conflicts fixed.** Lucky Strike gave the Miner and Full Spectrum nothing, so it now adds 1 to what a player may take. Ion Storm paid the same colour as the Architect and Magnate and could run the bank dry, so it now returns a crystal you paid. The Miner still gains nothing from Full Spectrum: both let you take 4.
+
+**Next event.** The top of the event deck is always shown.
+
+```
+=== 6000 games, modules=all, stuck=0 ===
+2 players: avg rounds 21.0, winner avg score 13.9
+3 players: avg rounds 20.6, winner avg score 13.9
+4 players: avg rounds 19.9, winner avg score 13.8
+cards per player 9.4, winner 10.1
+
+Seat win rates (seat 1 = start player):
+  2p seat 1: 48.7%
+  2p seat 2: 51.3%
+  3p seat 1: 32.8%
+  3p seat 2: 33.7%
+  3p seat 3: 33.6%
+  4p seat 1: 24.7%
+  4p seat 2: 25.9%
+  4p seat 3: 25.3%
+  4p seat 4: 24.2%
+
+Captains: win rate vs fair
+  architect      games  2215  win 33.5%  edge 1.08
+  salvager       games  2250  win 37.3%  edge 1.20
+  quartermaster  games  2237  win 36.2%  edge 1.17
+  smuggler       games  2393  win 36.1%  edge 1.16
+  miner          games  2216  win 34.8%  edge 1.12
+  engineer       games  2114  win 35.1%  edge 1.13
+  diplomat       games  2288  win 28.1%  edge 0.91
+  financier      games  2287  win 25.7%  edge 0.83
+
+Contracts: signers per game it was offered, share of signers who won
+  (edge = signer win rate vs fair share; round = average round it was signed)
+  spectrum     1.84/game  winner 34.5%  edge 1.09  round 16.7
+  deepCore     2.24/game  winner 38.4%  edge 1.22  round 17.8
+  specialist   0.77/game  winner 43.6%  edge 1.36  round 17.5
+  fleet        2.09/game  winner 35.1%  edge 1.12  round 13.2
+  magnate      0.79/game  winner 45.4%  edge 1.42  round 17.5
+  network      2.06/game  winner 37.7%  edge 1.21  round 16.1
+  patronage    0.77/game  winner 43.1%  edge 1.36  round 17.6
+```
+
+The colour contracts are signed by about 1 player in 4, because bots don't aim for them. Bots also use the Diplomat's double reserve and the Financier's larger hand poorly, so both are probably stronger for people than shown.
+
+```
+3000 games, avg rounds 23.3, average turn value 0.97, quiet turn 0.94
+event           turns   value/turn  power vs quiet   per-turn swing for the player with the extra turn
+  calm           17275     0.93       -1%            0.02
+  calm2          17288     0.94        1%            0.02
+  solarWind      17281     0.99        5%            0.02
+  marketCrash    17642     1.00        7%            0.05
+  ionStorm       17559     1.07       14%            0.03
+  goldRush       17351     0.95        1%            0.03
+  supplySurge    17317     0.93       -1%            0.03
+  embargo        17272     0.89       -5%            0.03
+  bounty         17207     0.93       -1%            0.03
+  luckyStrike    17554     1.02        9%            0.03
+  charterRush    17181     1.06       12%            0.00
+  meteor         17365     0.94       -0%            0.03
+```

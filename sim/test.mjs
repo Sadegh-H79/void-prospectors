@@ -1,7 +1,7 @@
 // Rules tests. Run with: node sim/test.mjs
 import assert from 'node:assert/strict';
-import { COLORS, WILD, TOKEN_TYPES, CARDS, CHARTERS } from '../js/cards.js';
-import { createGame, applyAction, viewFor, score, bonuses, waitingOn, payment, captainsLeft, hasContract, effectiveCost, maxDifferent } from '../js/engine.js';
+import { COLORS, WILD, TOKEN_TYPES, CARDS, CHARTERS, EVENTS } from '../js/cards.js';
+import { createGame, applyAction, viewFor, score, bonuses, waitingOn, payment, captainsLeft, tokenLimit, reserveLimit, reserveAtOnce, hasContract, effectiveCost, maxDifferent } from '../js/engine.js';
 import { botAction, BOT_LEVELS } from '../js/bot.js';
 
 let passed = 0;
@@ -159,9 +159,10 @@ test('captains, events and contracts', () => {
   for (const i of order) {
     assert.deepEqual(waitingOn(s), [i]);
     const left = captainsLeft(s);
-    assert.equal(applyAction(s, i, { type: 'pickCaptain', id: left[0] }), null);
+    assert.equal(left.length, 4, 'a chosen captain stays available');
+    assert.equal(applyAction(s, i, { type: 'pickCaptain', id: s.captainPool[0] }), null);
   }
-  assert.equal(new Set(s.players.map(p => p.captain)).size, 4);
+  assert.ok(s.players.every(p => p.captain === s.captainPool[0]), 'everyone may sign the same captain');
   assert.equal(s.phase, 'action');
 });
 
@@ -169,8 +170,8 @@ test('contracts give abilities to everyone who meets them, not points', () => {
   const s = game(2, { target: 15, modules: { contracts: true } });
   s.contracts = [{ id: 'fleet' }, { id: 'spectrum' }, { id: 'network' }];
   const pi = s.turn, p = s.players[pi];
-  // three Tier I cards of different colours
-  p.cards = CARDS.filter(c => c.tier === 1 && c.points === 0).slice(0, 3).map(c => c.id);
+  // four Tier I cards
+  p.cards = CARDS.filter(c => c.tier === 1 && c.points === 0).slice(0, 4).map(c => c.id);
   const before = score(s, p);
   assert.equal(applyAction(s, pi, { type: 'take', colors: ['ice', 'plasma', 'verdite'] }), null);
   assert.ok(hasContract(p, 'fleet'), 'fleet signed');
@@ -181,7 +182,7 @@ test('contracts give abilities to everyone who meets them, not points', () => {
   assert.equal(sum(effectiveCost(s, p, t1)), sum(effectiveCost(s, plain, t1)) - (sum(effectiveCost(s, plain, t1)) > 0 ? 1 : 0));
   // the other player can sign the same contract
   const q = s.players[s.turn];
-  q.cards = CARDS.filter(c => c.tier === 1).slice(10, 13).map(c => c.id);
+  q.cards = CARDS.filter(c => c.tier === 1).slice(10, 14).map(c => c.id);
   assert.equal(applyAction(s, s.turn, { type: 'take', colors: ['ice', 'plasma', 'verdite'] }), null);
   assert.ok(hasContract(q, 'fleet'));
   // spectrum: 4 different crystals
@@ -215,6 +216,172 @@ test('citadels end the game instead of the points target', () => {
   assert.equal(s.players[second].citadel, null);
   assert.deepEqual(s.winners, [third]);
   assert.equal(s.ranking[2], second, 'players without a citadel rank last');
+});
+
+// ---------- captains, contracts and events together ----------
+
+const mods = { events: true, contracts: true };
+// A game with one event fixed; the player to move gets a captain and contracts.
+const setup = (event, { captain = null, contracts = [], n = 2 } = {}) => {
+  const s = game(n, { target: 15, modules: mods });
+  s.contracts = [];
+  s.event = event;
+  s.eventTurns = 99;
+  const pi = s.turn, p = s.players[pi];
+  p.captain = captain;
+  p.contracts = contracts;
+  return { s, pi, p };
+};
+const ofColor = (color, tier, k) => CARDS.filter(c => c.color === color && c.tier === tier).slice(0, k).map(c => c.id);
+// Hand the player exactly what the card costs, in coloured crystals.
+const fund = (s, p, card) => { for (const c of COLORS) { p.tokens[c] = card.cost[c]; s.bank[c] = 7 - card.cost[c]; } };
+
+test('starting tokens and limits of the captains', () => {
+  for (const [id, stars, tokens, res, once] of [['financier', 0, 12, 3, 1], ['engineer', 1, 10, 3, 1], ['salvager', 2, 10, 3, 1], ['diplomat', 0, 10, 4, 2], ['miner', 0, 7, 3, 1]]) {
+    const s = game(2, { target: 15, modules: { captains: true } });
+    s.captainPool = [id, id];
+    const i = waitingOn(s)[0], p = s.players[i];
+    assert.equal(applyAction(s, i, { type: 'pickCaptain', id }), null);
+    assert.equal(p.tokens[WILD], stars, id);
+    assert.equal(tokenLimit(s, p), tokens, id);
+    assert.equal(reserveLimit(s, p), res, id);
+    assert.equal(reserveAtOnce(p), once, id);
+  }
+});
+
+test('reserving several cards in one action brings Stardust once', () => {
+  const { s, pi, p } = setup('calm', { captain: 'diplomat', contracts: ['patronage'] });
+  assert.equal(applyAction(s, pi, { type: 'reserve', cardId: s.market[2][0] }), null);
+  assert.equal(s.phase, 'reserve');
+  assert.ok(applyAction(s, pi, { type: 'take', colors: ['ice'] }), 'only reserving or stopping is allowed');
+  assert.equal(applyAction(s, pi, { type: 'reserve', tier: 3 }), null);
+  assert.equal(applyAction(s, pi, { type: 'reserve', cardId: s.market[1][0] }), null);
+  assert.equal(p.reserved.length, 3);
+  assert.equal(p.tokens[WILD], 1);
+  assert.notEqual(s.turn, pi, 'the turn ends after the third card');
+  // stop early, and the limit of 4 still holds
+  s.turn = pi;
+  assert.equal(applyAction(s, pi, { type: 'reserve', cardId: s.market[1][0] }), null);
+  assert.equal(p.reserved.length, 4);
+  assert.notEqual(s.turn, pi);
+  p.reserved.length = 0;
+  s.turn = pi;
+  assert.equal(applyAction(s, pi, { type: 'reserve', cardId: s.market[1][0] }), null);
+  assert.equal(applyAction(s, pi, { type: 'endReserve' }), null);
+  assert.notEqual(s.turn, pi);
+});
+
+test('colour contracts need 3 cards of their colour', () => {
+  for (const [id, color] of [['specialist', 'ice'], ['patronage', 'plasma'], ['magnate', 'ferrite']]) {
+    for (const k of [2, 3]) {
+      const { s, pi, p } = setup('calm');
+      s.contracts = [{ id }];
+      s.charters = [];
+      p.cards = ofColor(color, 1, k);
+      assert.equal(applyAction(s, pi, { type: 'take', colors: ['ice', 'void', 'verdite'] }), null);
+      assert.equal(hasContract(p, id), k === 3, `${id} with ${k}`);
+    }
+  }
+});
+
+test('Ion Storm works beside the Architect and Magnate', () => {
+  const { s, pi, p } = setup('ionStorm', { captain: 'architect', contracts: ['magnate'], n: 4 });
+  s.charters = [];
+  const card = CARDS.find(c => c.tier === 2 && Object.values(c.cost).filter(Boolean).length === 2 && !c.cost[c.color]);
+  s.market[2][0] = card.id;
+  fund(s, p, card);
+  const top = COLORS.reduce((a, c) => (card.cost[c] > card.cost[a] ? c : a));
+  assert.equal(applyAction(s, pi, { type: 'buy', cardId: card.id }), null);
+  assert.equal(p.tokens[card.color], 2, 'one from the Architect, one from Magnate');
+  assert.equal(p.tokens[top], 1, 'one paid crystal comes back');
+  // with the bank out of the card's colour, only the refund arrives
+  const b = setup('ionStorm', { captain: 'architect', contracts: ['magnate'], n: 4 });
+  b.s.charters = [];
+  b.s.market[2][0] = card.id;
+  fund(b.s, b.p, card);
+  b.s.bank[card.color] = 0;
+  assert.equal(applyAction(b.s, b.pi, { type: 'buy', cardId: card.id }), null);
+  assert.equal(b.p.tokens[card.color], 0);
+  assert.equal(b.p.tokens[top], 1);
+  // reserving is off, even for the Diplomat
+  const d = setup('ionStorm', { captain: 'diplomat' });
+  assert.ok(applyAction(d.s, d.pi, { type: 'reserve', tier: 1 }));
+});
+
+test('Lucky Strike adds one for every captain and contract', () => {
+  for (const [captain, contracts, want] of [[null, [], 4], ['miner', [], 5], [null, ['spectrum'], 5], ['miner', ['spectrum'], 5]]) {
+    const { s, pi, p } = setup('luckyStrike', { captain, contracts });
+    assert.equal(maxDifferent(s, p), want);
+    assert.equal(applyAction(s, pi, { type: 'take', colors: COLORS.slice(0, want) }), null);
+    assert.equal(COLORS.reduce((a, c) => a + p.tokens[c], 0), want);
+  }
+});
+
+test('Meteor Shower, Supply Surge and Specialist on a pair', () => {
+  const a = setup('meteor', { contracts: ['specialist'] });
+  assert.equal(applyAction(a.s, a.pi, { type: 'take', colors: ['ice', 'ice'] }), null);
+  assert.equal(a.p.tokens.ice, 3);
+  assert.equal(a.p.tokens[WILD], 1);
+  const b = setup('supplySurge', { contracts: ['specialist'] });
+  b.s.bank.ice = 2;
+  assert.equal(applyAction(b.s, b.pi, { type: 'take', colors: ['ice', 'ice'] }), null);
+  assert.equal(b.p.tokens.ice, 2, 'the bank had no third crystal');
+  assert.equal(b.s.bank.ice, 0);
+});
+
+test('Orbital Drift swaps a card of the reserved tier', () => {
+  const { s, pi } = setup('bounty', { captain: 'diplomat' });
+  const size = s.decks[2].length;
+  assert.equal(applyAction(s, pi, { type: 'reserve', cardId: s.market[2][0] }), null);
+  assert.equal(s.phase, 'drift');
+  assert.ok(applyAction(s, pi, { type: 'drift', cardId: s.market[1][0] }), 'wrong tier');
+  const gone = s.market[2][1];
+  assert.equal(applyAction(s, pi, { type: 'drift', cardId: gone }), null);
+  assert.ok(!s.market[2].includes(gone));
+  assert.ok(s.decks[2].includes(gone));
+  assert.equal(s.decks[2].length, size - 1);
+  assert.equal(s.phase, 'reserve', 'the Diplomat may still take a second card');
+  assert.equal(applyAction(s, pi, { type: 'reserve', tier: 3 }), null);
+  assert.equal(s.phase, 'drift');
+  assert.equal(applyAction(s, pi, { type: 'drift', cardId: s.market[3][0] }), null);
+  assert.notEqual(s.turn, pi);
+  // nothing to swap with when the deck is empty
+  const e = setup('bounty');
+  e.s.decks[1] = [];
+  assert.equal(applyAction(e.s, e.pi, { type: 'reserve', cardId: e.s.market[1][0] }), null);
+  assert.notEqual(e.s.turn, e.pi);
+});
+
+test('Charter Rush points and Deep Core Stardust', () => {
+  const { s, pi, p } = setup('charterRush');
+  const ch = CHARTERS[s.charters[0]];
+  s.charters = [ch.id];
+  p.cards = COLORS.flatMap(c => ofColor(c, 1, ch.req[c]));
+  const before = score(s, p);
+  assert.equal(applyAction(s, pi, { type: 'take', colors: ['ice'] }), null);
+  assert.equal(score(s, p), before + ch.points + 2);
+  const d = setup('calm', { contracts: ['deepCore'], n: 4 });
+  const card = CARDS.find(c => c.tier === 3);
+  d.s.market[3][0] = card.id;
+  fund(d.s, d.p, card);
+  assert.equal(applyAction(d.s, d.pi, { type: 'buy', cardId: card.id }), null);
+  assert.equal(d.p.tokens[WILD], 2);
+});
+
+test('everyone sees the next event, and it is the one that comes', () => {
+  const s = game(3, { target: 99, modules: { events: true } });
+  let turns = 0, changes = 0;
+  while (changes < EVENTS.length * 2 + 3 && s.phase !== 'over') {
+    const now = s.event, next = viewFor(s, 0).nextEvent;
+    assert.ok(next && next !== now);
+    assert.equal(viewFor(s, 1).nextEvent, next);
+    assert.equal(viewFor(s, 0).eventDeck, null);
+    const pi = waitingOn(s)[0];
+    assert.equal(applyAction(s, pi, botAction(s, pi, BOT_LEVELS.normal)), null);
+    if (s.event !== now) { assert.equal(s.event, next); changes++; }
+    assert.ok(++turns < 3000);
+  }
+  assert.ok(changes > EVENTS.length, 'the deck was reshuffled');
 });
 
 test('thousands of bot games keep every token and card accounted for', () => {

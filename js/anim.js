@@ -46,7 +46,12 @@ export function play(app, snap) {
     }
     if (from) flyCard(from.html, from.rect, to, a.type === 'reserve' && mine);
     else if (a.type === 'reserve' && deck) flyCard(deck.outerHTML, deck.getBoundingClientRect(), to, mine);
-    if (a.type === 'reserve') flyToken(bankToken('stardust'), tokenTarget('stardust'), 160);
+    if (a.type === 'reserve' && a.star !== false) flyToken(bankToken('stardust'), tokenTarget('stardust'), 160);
+    dealIn(snap);
+  } else if (a.type === 'drift') {
+    // Orbital Drift: the card goes back to its deck and a new one is dealt.
+    const from = snap.cards.get(String(a.cardId));
+    if (from) flyCard(from.html, from.rect, document.querySelector(`#board .tier-${a.tier} .card.back`));
     dealIn(snap);
   }
 }

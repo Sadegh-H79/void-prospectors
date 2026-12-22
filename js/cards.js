@@ -113,11 +113,11 @@ export const CHARTERS = buildCharters();
 export const CAPTAINS = [
   { id: 'smuggler', name: 'The Smuggler', text: 'Start with 3 crystals of different, random colours.' },
   { id: 'quartermaster', name: 'The Quartermaster', text: 'Start with 1 Stardust. Reserving also gives you 2 crystals of that card\'s colour when the bank has them.' },
-  { id: 'engineer', name: 'The Engineer', text: 'Tier III cards cost you 1 crystal less.' },
-  { id: 'diplomat', name: 'The Diplomat', text: 'Charters that need 3 or more colours join you while you are 1 bonus short.' },
+  { id: 'engineer', name: 'The Engineer', text: 'Start with 1 Stardust. Tier III cards cost you 1 crystal less.' },
+  { id: 'diplomat', name: 'The Diplomat', text: 'You may reserve 2 cards at a time (only the first brings Stardust), and hold up to 4 reserved cards.' },
   { id: 'miner', name: 'The Miner', text: 'You may take 4 different crystals instead of 3, but your token limit is 7.' },
-  { id: 'financier', name: 'The Financier', text: 'Start with 3 Stardust. You may hold up to 11 tokens.' },
-  { id: 'salvager', name: 'The Salvager', text: 'Start with 1 Stardust. You may reserve up to 4 cards, and cards you build from your reserve cost you 1 crystal less.' },
+  { id: 'financier', name: 'The Financier', text: 'You may hold up to 12 tokens.' },
+  { id: 'salvager', name: 'The Salvager', text: 'Start with 2 Stardust. Cards you build from your reserve cost you 1 crystal less.' },
   { id: 'architect', name: 'The Architect', text: 'Whenever you build a Tier II card, take 1 crystal of its colour if the bank has one.' },
 ];
 
@@ -126,27 +126,27 @@ export const EVENTS = [
   { id: 'calm2', name: 'Clear Skies', text: 'Nothing unusual happens.' },
   { id: 'solarWind', name: 'Solar Wind', text: 'Tier I cards cost 1 crystal less.' },
   { id: 'marketCrash', name: 'Refinery Boom', text: 'Building a Tier II card also gives you 1 Stardust.' },
-  { id: 'ionStorm', name: 'Ion Storm', text: 'Nobody can reserve cards, but building a card gives you 1 crystal of its colour.' },
-  { id: 'goldRush', name: 'Stardust Rush', text: 'Reserving gives 2 Stardust instead of 1, plus 1 crystal of the card\'s colour.' },
-  { id: 'supplySurge', name: 'Supply Surge', text: 'Taking 3 different crystals also gives you 1 more of the first colour you picked.' },
+  { id: 'ionStorm', name: 'Ion Storm', text: 'Nobody can reserve cards, but building a card gives back 1 of the crystals you paid, from the colour you paid most of.' },
+  { id: 'goldRush', name: 'Stardust Rush', text: 'Reserving gives 2 Stardust instead of 1.' },
+  { id: 'supplySurge', name: 'Supply Surge', text: 'You may take 2 crystals of one colour when the bank has only 2 or 3 of it.' },
   { id: 'embargo', name: 'Trade Embargo', text: 'Everyone\'s token limit is 1 lower.' },
-  { id: 'bounty', name: 'Megastructure Bounty', text: 'Tier III cards built now give 2 extra points.' },
-  { id: 'luckyStrike', name: 'Lucky Strike', text: 'You may take 4 different crystals instead of 3.' },
-  { id: 'charterRush', name: 'Charter Rush', text: 'Two-colour charters join players who are 1 bonus short.' },
-  { id: 'meteor', name: 'Meteor Shower', text: 'Taking 3 or more different crystals also gives 1 Stardust.' },
+  { id: 'bounty', name: 'Orbital Drift', text: 'When you reserve a card, also send 1 card of that tier from the board back into its deck. A new card takes its place.' },
+  { id: 'luckyStrike', name: 'Lucky Strike', text: 'You may take 1 more different crystal than usual: 4 for most players, 5 if you can already take 4.' },
+  { id: 'charterRush', name: 'Charter Rush', text: 'Charters that join you now give 2 extra points.' },
+  { id: 'meteor', name: 'Meteor Shower', text: 'Taking 2 crystals of one colour also gives 1 Stardust.' },
 ];
 
 // Contracts: three public goals. Every player who meets one at the end of
 // their turn signs it and keeps its ability for the rest of the game. They
 // give no points. `goal` is what you need, `text` is the ability.
 export const CONTRACTS = [
-  { id: 'fleet', name: 'Swarm Fleet', goal: 'Own 3 Tier I cards.', text: 'Tier I cards cost you 1 crystal less.' },
-  { id: 'network', name: 'Station Network', goal: 'Own 2 Tier II cards.', text: 'Tier II cards cost you 1 crystal less.' },
-  { id: 'deepCore', name: 'Deep Core Survey', goal: 'Own 2 bonuses in each of 3 colours.', text: 'Tier III cards cost you 2 crystals less.' },
+  { id: 'fleet', name: 'Swarm Fleet', goal: 'Own 4 Tier I cards.', text: 'Tier I cards cost you 1 crystal less.' },
+  { id: 'network', name: 'Station Network', goal: 'Own 3 Tier II cards.', text: 'Tier II cards cost you 1 crystal less.' },
+  { id: 'deepCore', name: 'Deep Core Survey', goal: 'Own 2 bonuses in each of 3 colours.', text: 'Building a Tier III card gives you 2 Stardust.' },
   { id: 'spectrum', name: 'Full Spectrum', goal: 'Own a bonus of every colour.', text: 'You may take 4 different crystals instead of 3.' },
-  { id: 'specialist', name: 'Specialist', goal: 'Own 3 bonuses of one colour.', text: 'When you take 2 crystals of one colour, take a 3rd one of it if the bank has one.' },
-  { id: 'patronage', name: 'Patronage', goal: 'Own 5 cards.', text: 'Charters join you while you are 1 bonus short.' },
-  { id: 'magnate', name: 'Magnate', goal: 'Own 8 cards.', text: 'Whenever you build a card, take 1 crystal of its colour if the bank has one.' },
+  { id: 'specialist', name: 'Specialist', goal: 'Own 3 white (Cryo Ice) cards.', text: 'When you take 2 crystals of one colour, take a 3rd one of it if the bank has one.' },
+  { id: 'patronage', name: 'Patronage', goal: 'Own 3 blue (Plasma) cards.', text: 'You may reserve 1 more card at a time (only the first brings Stardust).' },
+  { id: 'magnate', name: 'Magnate', goal: 'Own 3 red (Ferrite) cards.', text: 'Whenever you build a card, take 1 crystal of its colour if the bank has one.' },
 ];
 
 // Citadels: an optional end-game module. Instead of racing to a points

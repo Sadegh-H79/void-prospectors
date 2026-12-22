@@ -4,7 +4,7 @@
 
 import { COLORS, WILD, TOKEN_TYPES, CARDS, CHARTERS, CAPTAINS, EVENTS, CONTRACTS, CITADELS } from './cards.js';
 import {
-  bonuses, score, effectiveCost, payment, tokenTotal, tokenLimit, reserveLimit, maxDifferent, takeTwoMin,
+  bonuses, score, effectiveCost, payment, tokenTotal, tokenLimit, reserveLimit, ownReserveLimit, maxDifferent, takeTwoMin,
   waitingOn, captainsLeft, captainPicker, hasContract, citadelProgress, CITADEL_BACKSTOP,
 } from './engine.js';
 import { gem, charterArt } from './art.js';
@@ -225,7 +225,8 @@ export function topHtml(app) {
     <span class="chip">${t('round', { n: v.round })}</span>
     <span class="chip turn${who.includes(app.seat) ? ' mine' : ''}">${who.includes(app.seat) && v.phase !== 'over' ? t('yourTurn') : turnName}</span>
     <span class="chip">${v.settings.modules?.citadels ? t('foundCitadel') : t('firstTo', { n: v.settings.target })}${v.finalRound ? t('finalRound') : ''}</span>
-    ${v.event ? `<span class="chip event" title="${esc(evText)}"><b>${esc(evName)}:</b> ${esc(evText)} <em>${t('turnsLeft', v.eventTurns)}</em></span>` : ''}
+    ${v.event ? `<button class="chip event" data-act="show-events" title="${esc(evText)}"><b>${esc(evName)}:</b> ${esc(evText)} <em>${t('turnsLeft', v.eventTurns)}</em></button>` : ''}
+    ${v.nextEvent ? `<button class="chip event next" data-act="show-events" title="${esc(eventText(v.nextEvent))}"><em>${t('nextEvent')}:</em> <b>${esc(eventName(v.nextEvent))}</b></button>` : ''}
     <span class="spacer"></span>
     ${app.role !== 'local' ? `<span class="chip net s-${esc(app.status)}">${app.status === 'online' ? t('online') : ['joining', 'blocked', 'no-server', 'host-offline'].includes(app.status) ? t('status.connecting') : esc(statusText(app))}</span>` : ''}
     ${app.role !== 'local' ? `<button class="btn small" data-act="copy-link">${t('inviteLink')}</button>` : ''}
@@ -240,7 +241,7 @@ export function boardHtml(app) {
   const me = v.players[app.seat];
   const myTurn = app.seat >= 0 && v.phase === 'action' && v.turn === app.seat;
   const charters = v.charters.map(id => charterHtml(CHARTERS[id], me)).join('') || `<p class="hint">${t('allChartersTaken')}</p>`;
-  const tiers = [3, 2, 1].map(n => `<div class="tier tier-${n}">
+  const tiers = [3, 2, 1].map(n => `<div class="tier tier-${n}${v.phase === 'drift' && v.turn === app.seat && v.pending.tier === n ? ' drift' : ''}">
       ${cardBack(n, v.deckCounts[n], { focused: app.focus?.kind === 'deck' && app.focus.tier === n })}
       <div class="slots">${v.market[n].map(id => id == null ? cardHtml(null) : cardHtml(CARDS[id], {
         affordable: myTurn && me && payment(v, me, CARDS[id]),
@@ -355,6 +356,7 @@ function logLine(l, v) {
     case 'take2': return t('L.take2', { p: pn(a.p), c: cw(a.c), gain: gainW(a.gain) });
     case 'take': return t('L.take', { p: pn(a.p), cols: listJoin(a.cols.map(cw)), gain: gainW(a.gain) });
     case 'reserve': return t('L.reserve', { p: pn(a.p), card: a.card != null ? cardW(a.card) : t('L.hidden', { tier: ROMAN[a.tier] }), gain: gainW(a.gain) });
+    case 'drift': return t('L.drift', { p: pn(a.p), card: cardW(a.card) });
     case 'build': return t('L.build', { p: pn(a.p), card: cardW(a.card), pts: a.pts ? t('L.pts', { n: a.pts }) : '', gain: gainW(a.gain) });
     case 'charter': return t('L.charter', { p: pn(a.p), ch: `<b>${esc(charterName(CHARTERS[a.ch]))}</b>`, n: a.pts });
     case 'contract': return t('L.contract', { p: pn(a.p), k: `<b>${esc(contractName(a.k))}</b>`, text: esc(contractText(a.k)) });
@@ -388,7 +390,7 @@ export function dockHtml(app) {
     </div>
     <div class="myres">
       ${me.reserved.map(r => cardHtml(CARDS[r.id], { mini: true, act: 'card', affordable: v.turn === app.seat && v.phase === 'action' && payment(v, me, CARDS[r.id]), focused: app.focus?.kind === 'card' && app.focus.id === r.id, need: app.assist ? assistNeed(v, me, CARDS[r.id]) : null })).join('')}
-      ${me.reserved.length < reserveLimit(v, me) || v.event === 'ionStorm' ? `<span class="hint small">${t('reservedN', { n: me.reserved.length, max: reserveLimit(v, me) || (me.captain === 'salvager' ? 4 : 3) })}</span>` : ''}
+      ${me.reserved.length < reserveLimit(v, me) || v.event === 'ionStorm' ? `<span class="hint small">${t('reservedN', { n: me.reserved.length, max: ownReserveLimit(me) })}</span>` : ''}
     </div>
     <div class="myscore"><b>${score(v, me)}</b><span>${t('pointsWord')}</span>${me.captain ? `<span class="cap" title="${esc(captainText(me.captain))}">${esc(captainName(me.captain))}</span>` : ''}</div>
   </div>`;
@@ -413,6 +415,15 @@ function actionHtml(app, v, me) {
   if (v.phase === 'charter' && myTurn) return `<p>${t('severalCharters')}</p><button class="btn primary" data-act="show-charters">${t('chooseCharter')}</button>`;
 
   const f = app.focus;
+  if (v.phase === 'drift' && myTurn) {
+    const picked = f?.kind === 'card' && v.market[v.pending.tier].includes(f.id) ? CARDS[f.id] : null;
+    return `<div class="focus">${picked ? cardHtml(picked, { static: true }) : ''}<div class="focus-info">
+      <p>${t('driftPick', { tier: ROMAN[v.pending.tier] })}</p>
+      <div class="row"><button class="btn primary" data-act="drift" ${picked ? '' : 'disabled'}>${t('driftSend')}</button></div></div></div>`;
+  }
+  // The action phase, or choosing an extra card in the same reserve action.
+  const canAct = myTurn && v.phase === 'action';
+  const canPickRes = canAct || (myTurn && v.phase === 'reserve');
   if (f?.kind === 'card') {
     const card = CARDS[f.id];
     const own = me.reserved.some(r => r.id === f.id);
@@ -426,8 +437,8 @@ function actionHtml(app, v, me) {
         <p><b>${esc(cardName(card))}</b> · ${t('ptsGives', { pts: card.points, gem: gem(card.color, 16), color: esc(cname(card.color)) })}</p>
         <p class="hint">${pay ? t('youPay', { pay: payTxt }) : t('short', short)}</p>
         <div class="row">
-          <button class="btn primary" data-act="buy" ${myTurn && v.phase === 'action' && pay ? '' : 'disabled'}>${t('build')}</button>
-          ${own ? '' : `<button class="btn" data-act="reserve" ${myTurn && v.phase === 'action' && canRes ? '' : 'disabled'}>${v.bank[WILD] ? t('reserveStardust') : t('reserve')}</button>`}
+          <button class="btn primary" data-act="buy" ${canAct && pay ? '' : 'disabled'}>${t('build')}</button>
+          ${own ? '' : `<button class="btn" data-act="reserve" ${canPickRes && canRes ? '' : 'disabled'}>${v.bank[WILD] && v.phase !== 'reserve' ? t('reserveStardust') : t('reserve')}</button>`}
           <button class="btn ghost" data-act="unfocus">${t('close')}</button>
         </div>
         ${myTurn ? '' : `<p class="hint">${t('waitTurn')}</p>`}
@@ -437,12 +448,16 @@ function actionHtml(app, v, me) {
     const canRes = me.reserved.length < reserveLimit(v, me) && v.deckCounts[f.tier] > 0;
     return `<div class="focus">${cardBack(f.tier, v.deckCounts[f.tier], { static: true })}
       <div class="focus-info"><p>${t('reserveTop', { tier: ROMAN[f.tier] })}</p>
-      <div class="row"><button class="btn primary" data-act="reserve-deck" ${myTurn && v.phase === 'action' && canRes ? '' : 'disabled'}>${t('reserveHidden')}</button>
+      <div class="row"><button class="btn primary" data-act="reserve-deck" ${canPickRes && canRes ? '' : 'disabled'}>${t('reserveHidden')}</button>
       <button class="btn ghost" data-act="unfocus">${t('close')}</button></div></div></div>`;
   }
   if (!myTurn) {
     const who = v.players[v.turn];
     return `<p>${t('waitingFor', { name: bdi(who.name) })}</p><p class="hint">${t('tapAnyCard')}</p>`;
+  }
+  if (v.phase === 'reserve') {
+    return `<p>${t('reserveMore', { n: Math.min(v.pending.left, reserveLimit(v, me) - me.reserved.length) })}</p>
+      <div class="row"><button class="btn primary" data-act="end-reserve">${t('reserveDone')}</button></div>`;
   }
   if (app.sel.length) {
     const hint = app.sel.length === 1
@@ -467,14 +482,20 @@ export function captainsModal(app) {
   const v = app.view;
   const picker = captainPicker(v);
   const left = new Set(captainsLeft(v));
-  const owner = id => v.players.find(p => p.captain === id);
+  const owners = id => v.players.filter(p => p.captain === id).map(p => bdi(p.name)).join(', ');
   return `<h2>${t('chooseCaptain')}</h2><p>${t('captainIntro', { n: v.captainPool.length })}</p>
     ${picker >= 0 && picker !== app.seat ? `<p class="hint">${t('pickNow', { name: bdi(v.players[picker].name) })}</p>` : ''}
     <div class="choices">${v.captainPool.map(id => {
-      const taken = !left.has(id);
-      const mine = picker === app.seat && !taken;
-      return `<button class="choice${taken ? ' taken' : ''}" data-act="pick-captain" data-id="${id}" ${mine ? '' : 'disabled'}><b>${esc(captainName(id))}</b><span>${esc(captainText(id))}</span>${taken ? `<em>${t('takenBy', { name: bdi(owner(id)?.name) })}</em>` : ''}</button>`;
+      const mine = picker === app.seat && left.has(id);
+      const by = owners(id);
+      return `<button class="choice" data-act="pick-captain" data-id="${id}" ${mine ? '' : 'disabled'}><b>${esc(captainName(id))}</b><span>${esc(captainText(id))}</span>${by ? `<em>${t('chosenBy', { name: by })}</em>` : ''}</button>`;
     }).join('')}</div>`;
+}
+
+export function eventsModal(app) {
+  const v = app.view;
+  const row = (label, id, extra = '') => `<div class="choice"><em>${label}${extra}</em><b>${esc(eventName(id))}</b><span>${esc(eventText(id))}</span></div>`;
+  return `<h2>${t('eventsTitle')}</h2><div class="choices">${row(t('eventNow'), v.event, ` · ${t('turnsLeft', v.eventTurns)}`)}${v.nextEvent ? row(t('nextEvent'), v.nextEvent) : ''}</div>`;
 }
 
 export function chartersModal(app) {
@@ -549,9 +570,9 @@ const RULES_EN = x => `<h2>How to play Void Prospectors</h2>
   <h3>Charters</h3>
   <p>At the end of your turn, if your bonuses (the cards you own, not your tokens) meet a charter's requirement, that guild backs you for 3 points. It costs no action. Only one charter can join you per turn.</p>
   <h3>Expansion modules</h3>
-  <p><b>Cosmic Events.</b> One event is always in play and changes a rule for everyone. A new event arrives every few turns (one more turn than there are players), so each player gets to be first to use one:</p>
+  <p><b>Cosmic Events.</b> One event is always in play and changes a rule for everyone. A new event arrives every few turns (one more turn than there are players), so each player gets to be first to use one. The next event is always shown, so you can plan for it:</p>
   <ul>${x.events}<li>Some rounds are quiet.</li></ul>
-  <p><b>Captains.</b> Before the first turn, as many random captains as there are players are revealed. Everyone sees the same ones. Players take one each, one at a time: the last player in turn order picks first and the start player gets the one that is left. The captains are:</p>
+  <p><b>Captains.</b> Before the first turn, as many random captains as there are players are revealed. Everyone sees the same ones. Players choose one each, one at a time, starting with the last player in turn order. A chosen captain stays available, so several players can have the same captain. The captains are:</p>
   <ul>${x.captains}</ul>
   <p><b>Contracts.</b> Three public goals are revealed. They give no points: at the end of your turn, if you meet one, you sign it and keep its ability for the rest of the game. Every player can sign every contract.</p>
   <ul>${x.contracts}</ul>
@@ -576,9 +597,9 @@ const RULES_FA = x => `<h2>آموزش کاوشگران خلأ</h2>
   <h3>منشورها</h3>
   <p>در پایان نوبتت، اگر پاداش‌هایت (کارت‌هایی که داری، نه ژتون‌هایت) شرط یک منشور را برآورده کنند، آن صنف با 3 امتیاز از تو حمایت می‌کند. این کار حرکتی نمی‌گیرد. در هر نوبت فقط یک منشور می‌تواند به تو بپیوندد.</p>
   <h3>ماژول‌های توسعه</h3>
-  <p><b>رویدادهای کیهانی.</b> همیشه یک رویداد در جریان است که یک قانون را برای همه تغییر می‌دهد. هر چند نوبت (یک نوبت بیشتر از تعداد بازیکنان) رویداد تازه‌ای می‌آید، تا هر بازیکن یک بار اولین نفری باشد که از آن استفاده می‌کند:</p>
+  <p><b>رویدادهای کیهانی.</b> همیشه یک رویداد در جریان است که یک قانون را برای همه تغییر می‌دهد. هر چند نوبت (یک نوبت بیشتر از تعداد بازیکنان) رویداد تازه‌ای می‌آید، تا هر بازیکن یک بار اولین نفری باشد که از آن استفاده می‌کند. رویداد بعدی همیشه پیداست تا بتوانی برایش برنامه بریزی:</p>
   <ul>${x.events}<li>بعضی دورها آرام‌اند.</li></ul>
-  <p><b>کاپیتان‌ها.</b> پیش از نوبت اول، به تعداد بازیکنان کاپیتان تصادفی رو می‌شود و همه همان‌ها را می‌بینند. بازیکنان یکی‌یکی یک کاپیتان برمی‌دارند: آخرین بازیکن در ترتیب نوبت اول انتخاب می‌کند و بازیکن شروع‌کننده آخری را می‌گیرد. کاپیتان‌ها:</p>
+  <p><b>کاپیتان‌ها.</b> پیش از نوبت اول، به تعداد بازیکنان کاپیتان تصادفی رو می‌شود و همه همان‌ها را می‌بینند. بازیکنان یکی‌یکی یک کاپیتان انتخاب می‌کنند و آخرین بازیکن در ترتیب نوبت اول انتخاب می‌کند. کاپیتان انتخاب‌شده در دسترس می‌ماند، پس چند بازیکن می‌توانند کاپیتان یکسانی داشته باشند. کاپیتان‌ها:</p>
   <ul>${x.captains}</ul>
   <p><b>قراردادها.</b> سه هدف عمومی رو می‌شود. امتیازی نمی‌دهند: در پایان نوبتت اگر یکی را برآورده کنی، آن را امضا می‌کنی و تا پایان بازی توانایی‌اش را داری. هر بازیکن می‌تواند همه قراردادها را امضا کند.</p>
   <ul>${x.contracts}</ul>
