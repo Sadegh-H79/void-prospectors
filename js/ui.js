@@ -220,13 +220,10 @@ export function topHtml(app) {
   const turnName = v.phase === 'over' ? t('gameOver')
     : v.phase === 'captains' ? (picker >= 0 ? t('pickingCaptain', { name: bdi(v.players[picker].name) }) : t('choosingCaptains'))
       : t('turnOf', { name: bdi(v.players[v.turn].name) });
-  const evName = v.event ? eventName(v.event) : '', evText = v.event ? eventText(v.event) : '';
   return `<span class="brand">${t('title')}</span>
     <span class="chip">${t('round', { n: v.round })}</span>
     <span class="chip turn${who.includes(app.seat) ? ' mine' : ''}">${who.includes(app.seat) && v.phase !== 'over' ? t('yourTurn') : turnName}</span>
     <span class="chip">${v.settings.modules?.citadels ? t('foundCitadel') : t('firstTo', { n: v.settings.target })}${v.finalRound ? t('finalRound') : ''}</span>
-    ${v.event ? `<button class="chip event" data-act="show-events" title="${esc(evText)}"><b>${esc(evName)}:</b> ${esc(evText)} <em>${t('turnsLeft', v.eventTurns)}</em></button>` : ''}
-    ${v.nextEvent ? `<button class="chip event next" data-act="show-events" title="${esc(eventText(v.nextEvent))}"><em>${t('nextEvent')}:</em> <b>${esc(eventName(v.nextEvent))}</b></button>` : ''}
     <span class="spacer"></span>
     ${app.role !== 'local' ? `<span class="chip net s-${esc(app.status)}">${app.status === 'online' ? t('online') : ['joining', 'blocked', 'no-server', 'host-offline'].includes(app.status) ? t('status.connecting') : esc(statusText(app))}</span>` : ''}
     ${app.role !== 'local' ? `<button class="btn small" data-act="copy-link">${t('inviteLink')}</button>` : ''}
@@ -236,13 +233,49 @@ export function topHtml(app) {
     <button class="btn small" data-act="leave">${t('leave')}</button>`;
 }
 
+// Cosmic events: each has its own icon and colour. `at` says which part of the
+// table the rule touches, so that part can carry the event's mark.
+const EVENT_LOOK = {
+  calm: { c: '#8fa3c7', i: '<circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4"/>' },
+  calm2: { c: '#8fa3c7', i: '<path d="M12 3v18M3 12h18M7 7l10 10M17 7 7 17"/>' },
+  solarWind: { c: '#ffb13d', at: 'tier1', i: '<circle cx="7" cy="12" r="4"/><path d="M14 7c3-2 4 2 7 0M14 12c3-2 4 2 7 0M14 17c3-2 4 2 7 0"/>' },
+  marketCrash: { c: '#ff8a4d', at: 'tier2', i: '<path d="M4 20V11l5 3v-3l5 3V5h5v15z"/>' },
+  ionStorm: { c: '#6ec3ff', at: 'reserve', i: '<path d="M13 2 5 13h6l-1 9 9-12h-6z"/>' },
+  goldRush: { c: '#ffcc4d', at: 'reserve', i: '<path d="M10 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 15l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/>' },
+  supplySurge: { c: '#36d690', at: 'bank', i: '<path d="M12 21V8M6 13l6-6 6 6M5 3h14"/>' },
+  embargo: { c: '#ff6352', at: 'limit', i: '<circle cx="12" cy="12" r="9"/><path d="M6 18 18 6"/>' },
+  bounty: { c: '#c79bff', at: 'reserve', i: '<path d="M4 9a9 9 0 0 1 16 0M20 4v5h-5M20 15a9 9 0 0 1-16 0M4 20v-5h5"/>' },
+  luckyStrike: { c: '#5fe3c0', at: 'bank', i: '<path d="M12 3l2.7 5.8 6.3.8-4.6 4.3 1.2 6.3L12 17l-5.6 3.2 1.2-6.3L3 9.6l6.3-.8z"/>' },
+  meteor: { c: '#ff9d6b', at: 'bank', i: '<circle cx="8" cy="16" r="5"/><path d="M12 11l9-8M14 15l7-5M8 9l5-6"/>' },
+};
+const eventLook = id => EVENT_LOOK[id] || EVENT_LOOK.calm;
+const eventIcon = id => `<svg class="evicon" viewBox="0 0 24 24" aria-hidden="true">${eventLook(id).i}</svg>`;
+
+// The event's badge, shown only on the part of the table that it changes.
+const eventMark = (v, at) => (v.event && eventLook(v.event).at === at
+  ? `<span class="evmark" style="--ev:${eventLook(v.event).c}" title="${esc(eventName(v.event))}: ${esc(eventText(v.event))}">${eventIcon(v.event)}</span>` : '');
+
+function eventBar(v) {
+  if (!v.event) return '';
+  const total = v.players.length + 1;
+  return `<button class="evbar" data-act="show-events" style="--ev:${eventLook(v.event).c}">
+    ${eventIcon(v.event)}
+    <span class="evmain"><b>${esc(eventName(v.event))}</b><span class="evtext">${esc(eventText(v.event))}</span></span>
+    <span class="evmeta"><span class="evdots" role="img" aria-label="${esc(t('turnsLeft', v.eventTurns))}" title="${esc(t('turnsLeft', v.eventTurns))}">${Array.from({ length: total }, (_, i) => `<i class="${i < v.eventTurns ? 'on' : ''}"></i>`).join('')}</span>
+    ${v.nextEvent ? `<span class="evnext" style="--ev:${eventLook(v.nextEvent).c}"><em>${t('nextEvent')}:</em> ${eventIcon(v.nextEvent)}<span>${esc(eventName(v.nextEvent))}</span></span>` : ''}</span>
+  </button>`;
+}
+
+// The large card shown for a moment when a new event starts.
+export const eventSplash = id => `<div class="evsplash" style="--ev:${eventLook(id).c}" role="status">${eventIcon(id)}<b>${esc(eventName(id))}</b><p>${esc(eventText(id))}</p></div>`;
+
 export function boardHtml(app) {
   const v = app.view;
   const me = v.players[app.seat];
   const myTurn = app.seat >= 0 && v.phase === 'action' && v.turn === app.seat;
   const charters = v.charters.map(id => charterHtml(CHARTERS[id], me)).join('') || `<p class="hint">${t('allChartersTaken')}</p>`;
   const tiers = [3, 2, 1].map(n => `<div class="tier tier-${n}${v.phase === 'drift' && v.turn === app.seat && v.pending.tier === n ? ' drift' : ''}">
-      ${cardBack(n, v.deckCounts[n], { focused: app.focus?.kind === 'deck' && app.focus.tier === n })}
+      ${cardBack(n, v.deckCounts[n], { focused: app.focus?.kind === 'deck' && app.focus.tier === n })}${eventMark(v, 'tier' + n)}
       <div class="slots">${v.market[n].map(id => id == null ? cardHtml(null) : cardHtml(CARDS[id], {
         affordable: myTurn && me && payment(v, me, CARDS[id]),
         focused: app.focus?.kind === 'card' && app.focus.id === id,
@@ -266,8 +299,9 @@ export function boardHtml(app) {
   }).join('')}</div>` : '';
   const citadels = v.citadels?.length ? `<div class="contracts citadels"><h4>${t('citadels')}</h4>${v.citadels.map(id => citadelHtml(v, me, id)).join('')}</div>` : '';
   return `<div class="charters">${charters}</div>
+    ${eventBar(v)}
     <div class="market">${tiers}</div>
-    <div class="bank-wrap"><div class="bank" aria-label="${esc(t('bank'))}">${bank}</div></div>
+    <div class="bank-wrap"><div class="bank" aria-label="${esc(t('bank'))}">${bank}${eventMark(v, 'bank')}</div></div>
     ${citadels || contracts ? `<div class="goals">${citadels}${contracts}</div>` : ''}`;
 }
 
@@ -385,11 +419,11 @@ export function dockHtml(app) {
       return `<button class="token small tk-${c}${d ? ' selected' : ''}" data-act="mytoken" data-c="${c}" ${v.phase === 'discard' && v.turn === app.seat && me.tokens[c] - d > 0 ? '' : 'disabled'} aria-label="${esc(t('myTokenLabel', { color: cname(c), n: me.tokens[c], b: c === WILD ? 0 : b[c] }))}">
         ${gem(c, 30)}<span class="n">${me.tokens[c] - d}</span>${c !== WILD ? `<span class="bon" title="${esc(t('bonus'))}">+${b[c]}</span>` : ''}</button>`;
     }).join('')}
-      <span class="limit${tokenTotal(me) >= tokenLimit(v, me) ? ' full' : ''}" title="${esc(t('tokensLimit'))}">${tokenTotal(me)}/${tokenLimit(v, me)}</span>
+      <span class="limit${tokenTotal(me) >= tokenLimit(v, me) ? ' full' : ''}" title="${esc(t('tokensLimit'))}">${tokenTotal(me)}/${tokenLimit(v, me)}${eventMark(v, 'limit')}</span>
     </div>
     <div class="myres">
       ${me.reserved.map(r => cardHtml(CARDS[r.id], { mini: true, act: 'card', affordable: v.turn === app.seat && v.phase === 'action' && payment(v, me, CARDS[r.id]), focused: app.focus?.kind === 'card' && app.focus.id === r.id, need: app.assist ? assistNeed(v, me, CARDS[r.id]) : null })).join('')}
-      ${me.reserved.length < reserveLimit(v, me) || v.event === 'ionStorm' ? `<span class="hint small">${t('reservedN', { n: me.reserved.length, max: ownReserveLimit(me) })}</span>` : ''}
+      ${me.reserved.length < reserveLimit(v, me) || v.event === 'ionStorm' ? `<span class="hint small">${t('reservedN', { n: me.reserved.length, max: ownReserveLimit(me) })}${eventMark(v, 'reserve')}</span>` : ''}
     </div>
     <div class="myscore"><b>${score(v, me)}</b><span>${t('pointsWord')}</span>${me.captain ? `<span class="cap" title="${esc(captainText(me.captain))}">${esc(captainName(me.captain))}</span>` : ''}</div>
   </div>`;
@@ -437,7 +471,7 @@ function actionHtml(app, v, me) {
         <p class="hint">${pay ? t('youPay', { pay: payTxt }) : t('short', short)}</p>
         <div class="row">
           <button class="btn primary" data-act="buy" ${canAct && pay ? '' : 'disabled'}>${t('build')}</button>
-          ${own ? '' : `<button class="btn" data-act="reserve" ${canPickRes && canRes ? '' : 'disabled'}>${v.bank[WILD] && v.phase !== 'reserve' ? t('reserveStardust') : t('reserve')}</button>`}
+          ${own ? '' : `<button class="btn" data-act="reserve" ${canPickRes && canRes ? '' : 'disabled'}>${v.bank[WILD] && v.phase !== 'reserve' ? t('reserveStardust') : t('reserve')}${eventMark(v, 'reserve')}</button>`}
           <button class="btn ghost" data-act="unfocus">${t('close')}</button>
         </div>
         ${myTurn ? '' : `<p class="hint">${t('waitTurn')}</p>`}
