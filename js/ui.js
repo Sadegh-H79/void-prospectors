@@ -4,7 +4,7 @@
 
 import { COLORS, WILD, TOKEN_TYPES, CARDS, CHARTERS, CAPTAINS, EVENTS, CONTRACTS, CITADELS } from './cards.js';
 import {
-  bonuses, score, effectiveCost, payment, tokenTotal, tokenLimit, reserveLimit, ownReserveLimit, maxDifferent, takeTwoMin,
+  bonuses, score, effectiveCost, payment, tokenTotal, tokenLimit, reserveLimit, ownReserveLimit, maxDifferent, takeTwoMin, pairExtra,
   waitingOn, captainsLeft, captainPicker, hasContract, citadelProgress, CITADEL_BACKSTOP,
 } from './engine.js';
 import { gem, charterArt } from './art.js';
@@ -337,7 +337,7 @@ export function canAddToken(v, me, sel, c) {
   if (sel.length === 0) return true;
   if (sel.length === 1 && sel[0] === c) return v.bank[c] >= takeTwoMin(v, me);
   if (sel.includes(c)) return false;
-  if (sel.length === 2 && sel[0] === sel[1]) return false;
+  if (sel.length > 1 && sel[0] === sel[1]) return sel.length < 2 + pairExtra(me);
   return sel.length < maxDifferent(v, me);
 }
 
@@ -391,7 +391,7 @@ function logLine(l, v) {
     case 'signs': return t('L.signs', { p: pn(a.p), cap: `<b>${esc(captainName(a.cap))}</b>` });
     case 'returns': return t('L.returns', { p: pn(a.p), t: tokensW(a.t) });
     case 'pass': return t('L.pass', { p: pn(a.p) });
-    case 'take2': return t('L.take2', { p: pn(a.p), c: cw(a.c), gain: gainW(a.gain) });
+    case 'take2': return t('L.take2', { p: pn(a.p), c: cw(a.c), extra: a.extra ? `${t('and')}1 ${cw(a.extra)}` : '', gain: gainW(a.gain) });
     case 'take': return t('L.take', { p: pn(a.p), cols: listJoin(a.cols.map(cw)), gain: gainW(a.gain) });
     case 'reserve': return t('L.reserve', { p: pn(a.p), card: a.card != null ? cardW(a.card) : t('L.hidden', { tier: ROMAN[a.tier] }), gain: gainW(a.gain) });
     case 'drift': return t('L.drift', { p: pn(a.p), card: cardW(a.card) });
@@ -500,7 +500,7 @@ function actionHtml(app, v, me) {
   if (app.sel.length) {
     const hint = app.sel.length === 1
       ? (v.bank[app.sel[0]] >= takeTwoMin(v, me) ? t('hintTake2') : t('hintMore', { n: maxDifferent(v, me) - 1 }))
-      : app.sel[0] === app.sel[1] ? t('hintThird') : t('hintPutBack');
+      : app.sel.length === 2 && app.sel[0] === app.sel[1] ? (pairExtra(me) ? `${t('hintPairExtra')} ` : '') + t('hintThird') : t('hintPutBack');
     return `<p>${t('takeQ', { gems: app.sel.map(c => gem(c, 22)).join(' ') })}</p>
       <div class="row"><button class="btn primary" data-act="take">${t('takeCrystals')}</button><button class="btn" data-act="clear-sel">${t('clear')}</button></div>
       <p class="hint">${hint}</p>`;
@@ -611,7 +611,7 @@ const RULES_EN = x => `<h2>How to play Void Prospectors</h2>
   <h3>Expansion modules</h3>
   <p><b>Cosmic Events.</b> One event is always in play and changes a rule for everyone. A new event arrives every few turns (one more turn than there are players), so each player gets to be first to use one. The next event is always shown, so you can plan for it:</p>
   <ul>${x.events}<li>Some rounds are quiet.</li></ul>
-  <p><b>Captains.</b> Before the first turn, as many random captains as there are players are revealed. Everyone sees the same ones. Players choose one each, one at a time, starting with the last player in turn order. A chosen captain stays available, so several players can have the same captain. The captains are:</p>
+  <p><b>Captains.</b> Before the first turn, as many random captains as there are players are revealed. Everyone sees the same ones. Players choose one each, one at a time, from the first player to the last in turn order. A chosen captain stays available, so several players can have the same captain. The captains are:</p>
   <ul>${x.captains}</ul>
   <p><b>Contracts.</b> Three public goals are revealed. They give no points: at the end of your turn, if you meet one, you sign it and keep its ability for the rest of the game. Every player can sign every contract.</p>
   <ul>${x.contracts}</ul>
@@ -638,7 +638,7 @@ const RULES_FA = x => `<h2>آموزش کاوشگران خلأ</h2>
   <h3>ماژول‌های توسعه</h3>
   <p><b>رویدادهای کیهانی.</b> همیشه یک رویداد در جریان است که یک قانون را برای همه تغییر می‌دهد. هر چند نوبت (یک نوبت بیشتر از تعداد بازیکنان) رویداد تازه‌ای می‌آید، تا هر بازیکن یک بار اولین نفری باشد که از آن استفاده می‌کند. رویداد بعدی همیشه پیداست تا بتوانی برایش برنامه بریزی:</p>
   <ul>${x.events}<li>بعضی دورها آرام‌اند.</li></ul>
-  <p><b>کاپیتان‌ها.</b> پیش از نوبت اول، به تعداد بازیکنان کاپیتان تصادفی رو می‌شود و همه همان‌ها را می‌بینند. بازیکنان یکی‌یکی یک کاپیتان انتخاب می‌کنند و آخرین بازیکن در ترتیب نوبت اول انتخاب می‌کند. کاپیتان انتخاب‌شده در دسترس می‌ماند، پس چند بازیکن می‌توانند کاپیتان یکسانی داشته باشند. کاپیتان‌ها:</p>
+  <p><b>کاپیتان‌ها.</b> پیش از نوبت اول، به تعداد بازیکنان کاپیتان تصادفی رو می‌شود و همه همان‌ها را می‌بینند. بازیکنان یکی‌یکی و به ترتیب نوبت، از اولین بازیکن تا آخرین، یک کاپیتان انتخاب می‌کنند. کاپیتان انتخاب‌شده در دسترس می‌ماند، پس چند بازیکن می‌توانند کاپیتان یکسانی داشته باشند. کاپیتان‌ها:</p>
   <ul>${x.captains}</ul>
   <p><b>قراردادها.</b> سه هدف عمومی رو می‌شود. امتیازی نمی‌دهند: در پایان نوبتت اگر یکی را برآورده کنی، آن را امضا می‌کنی و تا پایان بازی توانایی‌اش را داری. هر بازیکن می‌تواند همه قراردادها را امضا کند.</p>
   <ul>${x.contracts}</ul>

@@ -4,6 +4,7 @@
 
 import { COLORS, WILD, CARDS, CHARTERS } from './cards.js';
 import {
+  pairExtra,
   bonuses, score, effectiveCost, canAfford, tokenTotal, tokenLimit, reserveLimit,
   maxDifferent, takeTwoMin, hasAnyMove, charterShortfall, captainsLeft,
   citadelDef, citadelProgress, citadelMet, CITADEL_BACKSTOP,
@@ -204,7 +205,14 @@ function chooseTake(state, p, tgt, second, rnd) {
     const cols = COLORS.filter(c => tgt.short[c] > 0).sort((a, b) => tgt.short[b] - tgt.short[a]);
     // Two of one colour when that's all the target is missing.
     const avail = cols.filter(c => state.bank[c] > 0);
-    if (avail.length === 1 && tgt.short[avail[0]] >= 2 && state.bank[avail[0]] >= takeTwoMin(state, p)) return [avail[0], avail[0]];
+    if (avail.length === 1 && tgt.short[avail[0]] >= 2 && state.bank[avail[0]] >= takeTwoMin(state, p) && !pairExtra(p)) return [avail[0], avail[0]];
+    // The Financier adds a crystal of another colour to a pair, which beats 3
+    // different ones when the target needs fewer than 3 colours.
+    if (pairExtra(p) && avail.length < 3) {
+      const pair = avail.find(c => tgt.short[c] >= 2 && state.bank[c] >= takeTwoMin(state, p));
+      const other = pair && [...avail, ...COLORS.filter(c => second?.short[c] > 0), ...COLORS].find(c => c !== pair && state.bank[c] > 0);
+      if (pair) return other && room > 2 ? [pair, pair, other] : [pair, pair];
+    }
     // A pair also brings Stardust during a Meteor Shower.
     if (state.event === 'meteor') {
       const pair = avail.find(c => tgt.short[c] >= 2 && state.bank[c] >= takeTwoMin(state, p));

@@ -152,9 +152,9 @@ test('captains, events and contracts', () => {
   assert.equal(s.captainPool.length, 4, 'one captain per player');
   assert.equal(new Set(s.captainPool).size, 4, 'all different');
   assert.ok(applyAction(s, 0, { type: 'take', colors: ['ice'] }));
-  // everyone sees the same pool; players pick one at a time, last seat first
+  // everyone sees the same pool; players pick one at a time, in turn order
   const order = s.captainOrder;
-  assert.equal(order[3], s.startPlayer, 'start player picks last');
+  assert.deepEqual(order, [0, 1, 2, 3].map(k => (s.startPlayer + k) % 4), 'first player to last');
   assert.ok(applyAction(s, order[1], { type: 'pickCaptain', id: s.captainPool[0] }), 'only the current picker may pick');
   for (const i of order) {
     assert.deepEqual(waitingOn(s), [i]);
@@ -315,6 +315,23 @@ test('Lucky Strike adds one for every captain and contract', () => {
     assert.equal(applyAction(s, pi, { type: 'take', colors: COLORS.slice(0, want) }), null);
     assert.equal(COLORS.reduce((a, c) => a + p.tokens[c], 0), want);
   }
+});
+
+test('the Financier may add another colour to a pair', () => {
+  const { s, pi, p } = setup('meteor', { captain: 'financier', contracts: ['specialist'] });
+  const [a, b, c] = COLORS;
+  assert.ok(applyAction(s, pi, { type: 'take', colors: [a, a, b, c] }));
+  assert.ok(applyAction(s, pi, { type: 'take', colors: [a, a, a] }));
+  s.bank[b] = 0;
+  assert.ok(applyAction(s, pi, { type: 'take', colors: [a, a, b] }), 'bank is out of the extra colour');
+  s.bank[b] = 1;
+  assert.equal(applyAction(s, pi, { type: 'take', colors: [a, a, b] }), null);
+  assert.deepEqual([p.tokens[a], p.tokens[b], p.tokens[WILD]], [3, 1, 1]);
+  const o = setup('calm');
+  assert.ok(applyAction(o.s, o.pi, { type: 'take', colors: [a, a, b] }), 'only the Financier');
+  const f = setup('calm', { captain: 'financier' });
+  f.s.bank[a] = 3;
+  assert.ok(applyAction(f.s, f.pi, { type: 'take', colors: [a, a, b] }), 'the pair still needs 4 in the bank');
 });
 
 test('Meteor Shower, Supply Surge and Specialist on a pair', () => {

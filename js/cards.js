@@ -116,7 +116,7 @@ export const CAPTAINS = [
   { id: 'engineer', name: 'The Engineer', text: 'Start with 1 Stardust. Tier III cards cost you 1 crystal less.' },
   { id: 'diplomat', name: 'The Diplomat', text: 'You may reserve 2 cards at a time (only the first brings Stardust), and hold up to 4 reserved cards.' },
   { id: 'miner', name: 'The Miner', text: 'You may take 4 different crystals instead of 3, but your token limit is 7.' },
-  { id: 'financier', name: 'The Financier', text: 'You may hold up to 12 tokens.' },
+  { id: 'financier', name: 'The Financier', text: 'You may hold up to 12 tokens. When you take 2 crystals of one colour, you may also take 1 of another colour.' },
   { id: 'salvager', name: 'The Salvager', text: 'Start with 2 Stardust. Cards you build from your reserve cost you 1 crystal less.' },
   { id: 'architect', name: 'The Architect', text: 'Whenever you build a Tier II card, take 1 crystal of its colour if the bank has one.' },
 ];

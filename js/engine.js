@@ -91,10 +91,10 @@ export function createGame({ players, settings = DEFAULT_SETTINGS, seed = (Math.
 
   if (mods.captains) {
     // One shared pool with as many captains as players. Players pick one at a
-    // time, last seat first. A chosen captain stays in the pool, so several
+    // time, in turn order. A chosen captain stays in the pool, so several
     // players may sign the same one.
     state.captainPool = shuffle(state, CAPTAINS.map(c => c.id)).slice(0, n);
-    state.captainOrder = Array.from({ length: n }, (_, k) => (state.startPlayer + n - 1 - k) % n);
+    state.captainOrder = Array.from({ length: n }, (_, k) => (state.startPlayer + k) % n);
     state.phase = 'captains';
     log(state, null, 'captainsDraft', { p: state.captainOrder[0] });
   } else {
@@ -288,7 +288,11 @@ export function legalTakes(state, p) {
     return acc;
   };
   if (max > 0) out.push(...combos(avail, max));
-  for (const c of COLORS) if (state.bank[c] >= takeTwoMin(state, p)) out.push([c, c]);
+  for (const c of COLORS) {
+    if (state.bank[c] < takeTwoMin(state, p)) continue;
+    out.push([c, c]);
+    if (pairExtra(p)) for (const x of avail) if (x !== c) out.push([c, c, x]);
+  }
   return out;
 }
 
@@ -387,19 +391,24 @@ export function applyAction(state, pi, action) {
   }
 }
 
+// The Financier may add 1 crystal of another colour to a pair.
+export const pairExtra = p => (p && hasCaptain(p, 'financier') ? 1 : 0);
+
 function doTake(state, pi, action) {
   const p = state.players[pi];
   const cols = Array.isArray(action.colors) ? action.colors : [];
   if (!cols.length || cols.some(c => !COLORS.includes(c))) return 'Pick crystals to take';
-  if (cols.length === 2 && cols[0] === cols[1]) {
-    const c = cols[0];
+  const c = cols.find((x, i) => cols.indexOf(x) !== i);
+  const extra = cols.filter(x => x !== c);
+  if (c && cols.length - extra.length === 2 && extra.length <= pairExtra(p)) {
     const min = takeTwoMin(state, p);
     if (state.bank[c] < min) return `You can only take 2 ${c} when the bank has at least ${min}`;
-    state.bank[c] -= 2; p.tokens[c] += 2;
+    if (extra.some(x => state.bank[x] < 1)) return 'The bank is out of that colour';
+    for (const x of cols) { state.bank[x]--; p.tokens[x]++; }
     const gain = {};
     if (hasContract(p, 'specialist')) grant(state, p, c, 1, gain);
     if (eventIs(state, 'meteor')) grant(state, p, WILD, 1, gain);
-    log(state, pi, 'take2', { p: pi, c, gain });
+    log(state, pi, 'take2', { p: pi, c, extra: extra[0], gain });
   } else {
     if (new Set(cols).size !== cols.length) return 'Take different colours, or exactly 2 of one colour';
     if (cols.length > maxDifferent(state, p)) return `Take at most ${maxDifferent(state, p)} different crystals`;

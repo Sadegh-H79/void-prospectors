@@ -281,3 +281,5 @@ event           turns   value/turn  power vs quiet   per-turn swing for the play
   charterRush    17181     1.06       12%            0.00
   meteor         17365     0.94       -0%            0.03
 ```
+
+**Financier follow-up.** The Financier may now add 1 crystal of another colour when taking a pair. Its edge rose from 0.80 to 0.94 over 6,000 games with every module on. Captains are now picked from the first player to the last, and seat win rates stayed even (2p 50.0/50.0, 3p 33.6/33.6/32.8, 4p 23.9 to 26.4%).
