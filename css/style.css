@@ -398,7 +398,7 @@ button.card:not(.affordable):not(.focused):hover { box-shadow: 0 8px 20px rgba(0
 .log p { margin: 0 0 4px; overflow-wrap: anywhere; }
 .log p.mine { display: block; color: var(--ink); }
 .log p.chatline { color: var(--accent); }
-.log .lc { color: var(--rc); font-weight: 600; }
+.lc.lc { color: var(--rc); font-weight: 600; }
 .limit.full, .pl-meta .full { color: var(--ferrite); font-weight: 700; }
 .feed .chat input { min-height: 38px; padding: 6px 10px; font-size: 14px; }
 .feed .chat .btn { min-height: 38px; padding: 6px 12px; }

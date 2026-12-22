@@ -184,7 +184,7 @@ const EN = {
   short: n => (n === 1 ? 'You are 1 crystal short.' : `You are ${n} crystals short.`),
   build: 'Build',
   reserve: 'Reserve',
-  reserveStardust: 'Reserve (+ stardust)',
+  reserveStardust: 'Reserve (+ Stardust)',
   close: 'Close',
   waitTurn: 'Wait for your turn to act.',
   reserveTop: 'Reserve the top card of the Tier {tier} deck without showing it to anyone.',
@@ -519,7 +519,7 @@ export function t(key, vars = {}) {
 // ---------- game data ----------
 
 const FA_COLORS = { ice: 'یخ کرایو', plasma: 'پلاسما', verdite: 'وردیت', ferrite: 'فریت', void: 'سنگ خلأ', stardust: 'گرد ستاره' };
-const FA_ADJ = { ice: 'کرایو', plasma: 'آرک', verdite: 'سبز', ferrite: 'آهنین', void: 'سایه' };
+const FA_ADJ = { ice: 'کرایو', plasma: 'آرک', verdite: 'وردیتی', ferrite: 'آهنین', void: 'سایه' };
 const FA_NOUNS = {
   'Drill Rig': 'دکل حفاری', 'Survey Drone': 'پهپاد نقشه‌بردار', 'Mining Skiff': 'قایق معدن', 'Ore Crawler': 'خزنده سنگ‌معدن',
   'Claim Beacon': 'فانوس ادعا', 'Cargo Hauler': 'باربر فضایی', 'Hab Pod': 'کپسول سکونت', 'Scout Probe': 'کاوشگر شناسایی', 'Core Sampler': 'نمونه‌بردار هسته',
@@ -559,9 +559,9 @@ const FA_CONTRACTS = {
   network: ['شبکه ایستگاه‌ها', 'کارت‌های سطح II برای تو 1 کریستال ارزان‌ترند.', '3 کارت سطح II داشته باش.'],
   deepCore: ['کاوش هسته عمیق', 'ساختن هر کارت سطح III، 2 گرد ستاره به تو می‌دهد.', 'در 3 رنگ، از هر کدام دست‌کم 2 پاداش داشته باش.'],
   spectrum: ['طیف کامل', 'می‌توانی به جای 3 کریستال، 4 کریستال متفاوت برداری.', 'از هر رنگ دست‌کم 1 پاداش داشته باش.'],
-  specialist: ['متخصص', 'وقتی 2 کریستال از یک رنگ برمی‌داری، اگر بانک داشته باشد سومی را هم بردار.', '3 کارت سفید (یخ کرایو) داشته باش.'],
-  patronage: ['حمایت', 'می‌توانی هر بار 1 کارت بیشتر رزرو کنی (فقط اولی گرد ستاره می‌دهد).', '3 کارت آبی (پلاسما) داشته باش.'],
-  magnate: ['سرمایه‌سالار', 'هر بار کارتی می‌سازی، اگر بانک داشته باشد 1 کریستال هم‌رنگ آن بردار.', '3 کارت قرمز (فریت) داشته باش.'],
+  specialist: ['متخصص', 'وقتی 2 کریستال از یک رنگ برمی‌داری، اگر بانک داشته باشد سومی را هم بردار.', '3 کارت یخ کرایو داشته باش.'],
+  patronage: ['حمایت', 'می‌توانی هر بار 1 کارت بیشتر رزرو کنی (فقط اولی گرد ستاره می‌دهد).', '3 کارت پلاسما داشته باش.'],
+  magnate: ['سرمایه‌سالار', 'هر بار کارتی می‌سازی، اگر بانک داشته باشد 1 کریستال هم‌رنگ آن بردار.', '3 کارت فریت داشته باش.'],
 };
 const FA_CITADELS = {
   monolith: 'ارگ یکپارچه', bastion: 'ارگ سنگر', prism: 'ارگ بلور', spire: 'ارگ مناره',
