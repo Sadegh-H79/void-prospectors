@@ -230,7 +230,7 @@ function contractMet(state, p, id) {
   for (const cid of p.cards) tiers[CARDS[cid].tier]++;
   const b = bonuses(p);
   switch (id) {
-    case 'fleet': return tiers[1] >= 4;
+    case 'fleet': return tiers[1] >= 3;
     case 'network': return tiers[2] >= 3;
     case 'deepCore': return COLORS.filter(c => b[c] >= 2).length >= 3;
     case 'spectrum': return COLORS.every(c => b[c] >= 1);

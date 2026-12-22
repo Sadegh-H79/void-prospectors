@@ -140,7 +140,7 @@ export const EVENTS = [
 // their turn signs it and keeps its ability for the rest of the game. They
 // give no points. `goal` is what you need, `text` is the ability.
 export const CONTRACTS = [
-  { id: 'fleet', name: 'Swarm Fleet', goal: 'Own 4 Tier I cards.', text: 'Tier I cards cost you 1 crystal less.' },
+  { id: 'fleet', name: 'Swarm Fleet', goal: 'Own 3 Tier I cards.', text: 'Tier I cards cost you 1 crystal less.' },
   { id: 'network', name: 'Station Network', goal: 'Own 3 Tier II cards.', text: 'Tier II cards cost you 1 crystal less.' },
   { id: 'deepCore', name: 'Deep Core Survey', goal: 'Own 2 bonuses in each of 3 colours.', text: 'Building a Tier III card gives you 2 Stardust.' },
   { id: 'spectrum', name: 'Full Spectrum', goal: 'Own a bonus of every colour.', text: 'You may take 4 different crystals instead of 3.' },

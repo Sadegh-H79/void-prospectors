@@ -214,7 +214,7 @@ This section replaces the older numbers above for these three modules.
 
 **Captains.** Financier: no starting Stardust, limit 12 (was 3 Stardust, limit 11). Diplomat: reserves 2 cards at a time, holds up to 4 (was charters at 1 short). Engineer: also starts with 1 Stardust. Making Tier III 2 cheaper (edge 1.37) or Tier II and III 1 cheaper (edge 1.62) was far too strong. Salvager: 2 Stardust, normal reserve limit of 3 (was 1 Stardust, limit 4). Several players may pick the same captain.
 
-**Contracts.** Specialist, Patronage and Magnate now ask for 3 white, 3 blue and 3 red cards. Patronage gives 1 more card per reserve action. Station Network needs 3 Tier II cards and Swarm Fleet 4 Tier I cards. Deep Core Survey gives 2 Stardust per Tier III card built instead of a discount of 2.
+**Contracts.** Specialist, Patronage and Magnate now ask for 3 white, 3 blue and 3 red cards. Patronage gives 1 more card per reserve action. Station Network needs 3 Tier II cards (was 2). Swarm Fleet is unchanged at 3 Tier I cards. Deep Core Survey gives 2 Stardust per Tier III card built instead of a discount of 2.
 
 **Reserving several cards.** Only the first card of a reserve action brings Stardust or the Quartermaster's crystals.
 
@@ -224,41 +224,41 @@ This section replaces the older numbers above for these three modules.
 
 ```
 === 6000 games, modules=all, stuck=0 ===
-2 players: avg rounds 21.0, winner avg score 13.9
-3 players: avg rounds 20.6, winner avg score 13.9
-4 players: avg rounds 19.9, winner avg score 13.8
+2 players: avg rounds 20.9, winner avg score 14.0
+3 players: avg rounds 20.4, winner avg score 13.7
+4 players: avg rounds 19.7, winner avg score 13.8
 cards per player 9.4, winner 10.1
 
 Seat win rates (seat 1 = start player):
-  2p seat 1: 48.7%
-  2p seat 2: 51.3%
-  3p seat 1: 32.8%
-  3p seat 2: 33.7%
-  3p seat 3: 33.6%
-  4p seat 1: 24.7%
-  4p seat 2: 25.9%
-  4p seat 3: 25.3%
-  4p seat 4: 24.2%
+  2p seat 1: 49.4%
+  2p seat 2: 50.6%
+  3p seat 1: 34.5%
+  3p seat 2: 32.1%
+  3p seat 3: 33.4%
+  4p seat 1: 23.3%
+  4p seat 2: 24.5%
+  4p seat 3: 26.1%
+  4p seat 4: 26.2%
 
 Captains: win rate vs fair
-  architect      games  2215  win 33.5%  edge 1.08
-  salvager       games  2250  win 37.3%  edge 1.20
-  quartermaster  games  2237  win 36.2%  edge 1.17
-  smuggler       games  2393  win 36.1%  edge 1.16
-  miner          games  2216  win 34.8%  edge 1.12
-  engineer       games  2114  win 35.1%  edge 1.13
-  diplomat       games  2288  win 28.1%  edge 0.91
-  financier      games  2287  win 25.7%  edge 0.83
+  architect      games  2262  win 33.8%  edge 1.09
+  salvager       games  2127  win 36.7%  edge 1.18
+  quartermaster  games  2275  win 35.5%  edge 1.14
+  miner          games  2311  win 33.4%  edge 1.07
+  financier      games  2237  win 24.7%  edge 0.80
+  smuggler       games  2297  win 38.4%  edge 1.23
+  engineer       games  2272  win 36.1%  edge 1.16
+  diplomat       games  2219  win 28.0%  edge 0.91
 
 Contracts: signers per game it was offered, share of signers who won
   (edge = signer win rate vs fair share; round = average round it was signed)
-  spectrum     1.84/game  winner 34.5%  edge 1.09  round 16.7
-  deepCore     2.24/game  winner 38.4%  edge 1.22  round 17.8
-  specialist   0.77/game  winner 43.6%  edge 1.36  round 17.5
-  fleet        2.09/game  winner 35.1%  edge 1.12  round 13.2
-  magnate      0.79/game  winner 45.4%  edge 1.42  round 17.5
-  network      2.06/game  winner 37.7%  edge 1.21  round 16.1
-  patronage    0.77/game  winner 43.1%  edge 1.36  round 17.6
+  spectrum     1.85/game  winner 33.9%  edge 1.09  round 16.5
+  deepCore     2.23/game  winner 39.0%  edge 1.23  round 17.6
+  specialist   0.79/game  winner 44.2%  edge 1.38  round 17.5
+  fleet        2.51/game  winner 34.1%  edge 1.10  round 10.9
+  magnate      0.77/game  winner 45.9%  edge 1.45  round 17.3
+  patronage    0.79/game  winner 42.5%  edge 1.34  round 17.5
+  network      2.07/game  winner 37.6%  edge 1.20  round 16.1
 ```
 
 The colour contracts are signed by about 1 player in 4, because bots don't aim for them. Bots also use the Diplomat's double reserve and the Financier's larger hand poorly, so both are probably stronger for people than shown.

@@ -170,8 +170,8 @@ test('contracts give abilities to everyone who meets them, not points', () => {
   const s = game(2, { target: 15, modules: { contracts: true } });
   s.contracts = [{ id: 'fleet' }, { id: 'spectrum' }, { id: 'network' }];
   const pi = s.turn, p = s.players[pi];
-  // four Tier I cards
-  p.cards = CARDS.filter(c => c.tier === 1 && c.points === 0).slice(0, 4).map(c => c.id);
+  // three Tier I cards
+  p.cards = CARDS.filter(c => c.tier === 1 && c.points === 0).slice(0, 3).map(c => c.id);
   const before = score(s, p);
   assert.equal(applyAction(s, pi, { type: 'take', colors: ['ice', 'plasma', 'verdite'] }), null);
   assert.ok(hasContract(p, 'fleet'), 'fleet signed');
@@ -182,7 +182,7 @@ test('contracts give abilities to everyone who meets them, not points', () => {
   assert.equal(sum(effectiveCost(s, p, t1)), sum(effectiveCost(s, plain, t1)) - (sum(effectiveCost(s, plain, t1)) > 0 ? 1 : 0));
   // the other player can sign the same contract
   const q = s.players[s.turn];
-  q.cards = CARDS.filter(c => c.tier === 1).slice(10, 14).map(c => c.id);
+  q.cards = CARDS.filter(c => c.tier === 1).slice(10, 13).map(c => c.id);
   assert.equal(applyAction(s, s.turn, { type: 'take', colors: ['ice', 'plasma', 'verdite'] }), null);
   assert.ok(hasContract(q, 'fleet'));
   // spectrum: 4 different crystals
