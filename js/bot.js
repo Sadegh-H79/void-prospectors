@@ -5,7 +5,7 @@
 import { COLORS, WILD, CARDS, CHARTERS } from './cards.js';
 import {
   bonuses, score, effectiveCost, canAfford, tokenTotal, tokenLimit, reserveLimit,
-  maxDifferent, takeTwoMin, CHARTER_RUSH_POINTS, hasAnyMove, charterShortfall, captainsLeft,
+  maxDifferent, takeTwoMin, hasAnyMove, charterShortfall, captainsLeft,
   citadelDef, citadelProgress, citadelMet, CITADEL_BACKSTOP,
 } from './engine.js';
 
@@ -118,12 +118,7 @@ function bonusWorth(state, p, b, color) {
 
 function cardValue(state, p, b, id) {
   const c = CARDS[id];
-  let extra = 0;
-  if (state.event === 'charterRush') {
-    const after = { cards: [...p.cards, id] };
-    if (state.charters.some(ch => charterShortfall(after, CHARTERS[ch]) === 0)) extra = CHARTER_RUSH_POINTS;
-  }
-  return c.points + extra + bonusWorth(state, p, b, c.color);
+  return c.points + bonusWorth(state, p, b, c.color);
 }
 
 function gapOf(state, p, id) {

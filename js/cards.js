@@ -132,7 +132,6 @@ export const EVENTS = [
   { id: 'embargo', name: 'Trade Embargo', text: 'Everyone\'s token limit is 1 lower.' },
   { id: 'bounty', name: 'Orbital Drift', text: 'When you reserve a card, also send 1 card of that tier from the board back into its deck. A new card takes its place.' },
   { id: 'luckyStrike', name: 'Lucky Strike', text: 'You may take 1 more different crystal than usual: 4 for most players, 5 if you can already take 4.' },
-  { id: 'charterRush', name: 'Charter Rush', text: 'Charters that join you now give 2 extra points.' },
   { id: 'meteor', name: 'Meteor Shower', text: 'Taking 2 crystals of one colour also gives 1 Stardust.' },
 ];
 

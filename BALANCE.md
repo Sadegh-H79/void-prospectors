@@ -220,6 +220,8 @@ This section replaces the older numbers above for these three modules.
 
 **Conflicts fixed.** Lucky Strike gave the Miner and Full Spectrum nothing, so it now adds 1 to what a player may take. Ion Storm paid the same colour as the Architect and Magnate and could run the bank dry, so it now returns a crystal you paid. The Miner still gains nothing from Full Spectrum: both let you take 4.
 
+**Charter Rush** was removed from the event deck afterwards. The simulator numbers below were measured while it was still in.
+
 **Next event.** The top of the event deck is always shown.
 
 ```

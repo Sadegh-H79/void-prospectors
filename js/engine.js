@@ -11,7 +11,6 @@ export const DEFAULT_SETTINGS = {
 
 const BANK_SIZE = { 2: 4, 3: 5, 4: 7 };
 const LOG_LIMIT = 80;
-export const CHARTER_RUSH_POINTS = 2;
 // With Citadels on, a game where nobody can found one still ends: reaching
 // this many points also starts the final round.
 export const CITADEL_BACKSTOP = 22;
@@ -530,9 +529,7 @@ function claimCharter(state, pi, id) {
   const p = state.players[pi];
   state.charters.splice(state.charters.indexOf(id), 1);
   p.charters.push(id);
-  const extra = eventIs(state, 'charterRush') ? CHARTER_RUSH_POINTS : 0;
-  p.bonusPts += extra;
-  log(state, pi, 'charter', { p: pi, ch: id, pts: CHARTERS[id].points + extra });
+  log(state, pi, 'charter', { p: pi, ch: id, pts: CHARTERS[id].points });
 }
 
 function finishTurn(state, pi) {

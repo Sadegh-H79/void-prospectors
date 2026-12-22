@@ -268,8 +268,7 @@ export function boardHtml(app) {
   return `<div class="charters">${charters}</div>
     <div class="market">${tiers}</div>
     <div class="bank-wrap"><div class="bank" aria-label="${esc(t('bank'))}">${bank}</div></div>
-    ${citadels}
-    ${contracts}`;
+    ${citadels || contracts ? `<div class="goals">${citadels}${contracts}</div>` : ''}`;
 }
 
 // A citadel's requirement as one line of text, for the rules.

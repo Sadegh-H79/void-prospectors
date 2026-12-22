@@ -3,6 +3,7 @@
 // everything to localStorage so a host can reload the page and carry on.
 
 import { createGame, applyAction, viewFor, waitingOn, DEFAULT_SETTINGS } from './engine.js';
+import { EVENTS } from './cards.js';
 import { botAction, BOT_LEVELS } from './bot.js';
 
 const BOT_NAMES = ['Unit Kepler', 'Unit Vega', 'Unit Rigel', 'Unit Lyra', 'Unit Deneb', 'Unit Talos'];
@@ -16,6 +17,17 @@ export function forgetHost(code) {
   try { localStorage.removeItem(SAVE_PREFIX + code); } catch { /* ignore */ }
 }
 
+// A game saved before an event was taken out of the deck carries on without it.
+function dropRetiredEvents(state) {
+  if (!state?.event) return state;
+  const known = id => EVENTS.some(e => e.id === id);
+  state.eventDeck = state.eventDeck.filter(known);
+  if (!state.eventDeck.length) state.eventDeck = ['calm'];
+  if (!known(state.event)) state.event = state.eventDeck.length > 1 ? state.eventDeck.shift() : 'calm2';
+  state.log = state.log.filter(l => !['event', 'newEvent'].includes(l.k) || known(l.a.e));
+  return state;
+}
+
 export class GameHost {
   // send(cid, msg) delivers to one remote client; onLocal() re-renders this browser.
   constructor({ code, online, send, onLocal, saved }) {
@@ -24,7 +36,7 @@ export class GameHost {
     this.send = send || (() => {});
     this.onLocal = onLocal || (() => {});
     this.lobby = saved?.lobby || { seats: [], settings: structuredClone(DEFAULT_SETTINGS), chat: [] };
-    this.state = saved?.state || null;
+    this.state = dropRetiredEvents(saved?.state || null);
     this.botTimer = null;
     this.botDelay = 750;
     this.spectators = new Set();

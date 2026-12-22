@@ -352,14 +352,7 @@ test('Orbital Drift swaps a card of the reserved tier', () => {
   assert.notEqual(e.s.turn, e.pi);
 });
 
-test('Charter Rush points and Deep Core Stardust', () => {
-  const { s, pi, p } = setup('charterRush');
-  const ch = CHARTERS[s.charters[0]];
-  s.charters = [ch.id];
-  p.cards = COLORS.flatMap(c => ofColor(c, 1, ch.req[c]));
-  const before = score(s, p);
-  assert.equal(applyAction(s, pi, { type: 'take', colors: ['ice'] }), null);
-  assert.equal(score(s, p), before + ch.points + 2);
+test('Deep Core Stardust', () => {
   const d = setup('calm', { contracts: ['deepCore'], n: 4 });
   const card = CARDS.find(c => c.tier === 3);
   d.s.market[3][0] = card.id;
