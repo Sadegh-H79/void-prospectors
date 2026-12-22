@@ -5,7 +5,7 @@
 
 import { CARDS, EVENTS, TOKEN_TYPES } from '../js/cards.js';
 import { createGame, applyAction, score, waitingOn, tokenTotal } from '../js/engine.js';
-import { botAction, BOT_LEVELS } from '../js/bot.js';
+import { botAction, SIM_LEVEL } from '../js/bot.js';
 
 const GAMES = +(process.argv[2] || 3000);
 function mulberry(seed) {
@@ -35,7 +35,7 @@ for (let g = 0; g < GAMES; g++) {
     const before = worth(s, s.players[pi]);
     const evNow = s.event;
     const turnBefore = s.turnCount;
-    const err = applyAction(s, pi, botAction(s, pi, { ...BOT_LEVELS.normal, rand }));
+    const err = applyAction(s, pi, botAction(s, pi, { ...SIM_LEVEL, rand }));
     if (err) { console.error(err); break; }
     if (s.turnCount !== turnBefore || s.phase === 'over') {
       const gain = worth(s, s.players[pi]) - before;

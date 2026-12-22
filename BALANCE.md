@@ -60,7 +60,7 @@ Offsets are steps round the colour wheel, so each shape exists in all five colou
 
 
 
-## Base game, 9,000 simulated games (normal bots, target 15)
+## Base game, 9,000 simulated games (fixed simulator bots, target 15)
 
 ```
 === 9000 games, modules=none, stuck=0 ===

@@ -52,9 +52,13 @@ function citadelWorth(state, p, b, color) {
 
 export const BOT_LEVELS = {
   easy: { noise: 1.2, reserveRate: 0.05, block: 0 },
-  normal: { noise: 0.35, reserveRate: 0.15, block: 0.6 },
+  normal: { noise: 0.6, reserveRate: 0.12, block: 0.45 },
   hard: { noise: 0.08, reserveRate: 0.2, block: 1 },
 };
+
+// The balance simulators keep their own fixed level, so making the bots people
+// play against easier or harder doesn't shift the numbers in BALANCE.md.
+export const SIM_LEVEL = { noise: 0.35, reserveRate: 0.15, block: 0.6 };
 
 export function botAction(state, pi, opts = {}) {
   const o = { ...BOT_LEVELS.normal, ...opts };

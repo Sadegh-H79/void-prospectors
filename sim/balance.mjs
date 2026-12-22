@@ -5,7 +5,7 @@
 
 import { CARDS, CHARTERS, SHAPES, COLORS, CONTRACTS } from '../js/cards.js';
 import { createGame, applyAction, score, waitingOn } from '../js/engine.js';
-import { botAction, BOT_LEVELS } from '../js/bot.js';
+import { botAction, SIM_LEVEL } from '../js/bot.js';
 
 const GAMES = +(process.argv[2] || 3000);
 const MODS = process.argv[3] || 'none';
@@ -39,7 +39,6 @@ for (const c of CARDS) stats.shapes[shapeKey(c)] ??= { pts: c.points, cost: Obje
 const rand = mulberry(12345);
 for (let g = 0; g < GAMES; g++) {
   const n = 2 + (g % 3);
-  const level = 'normal';
   const players = Array.from({ length: n }, (_, i) => ({ name: `Bot${i}` }));
   const state = createGame({ players, settings: { target: 15, modules }, seed: (rand() * 2 ** 32) >>> 0 });
   const seen = new Set();
@@ -49,7 +48,7 @@ for (let g = 0; g < GAMES; g++) {
   const signedAt = {};
   while (state.phase !== 'over' && steps < 3000) {
     const pi = waitingOn(state)[0];
-    const act = botAction(state, pi, { ...BOT_LEVELS[level], rand });
+    const act = botAction(state, pi, { ...SIM_LEVEL, rand });
     const err = applyAction(state, pi, act);
     if (err) {
       // Fall back: should never happen; record and break.
