@@ -260,7 +260,7 @@ function eventBar(v) {
   const total = v.players.length + 1;
   return `<button class="evbar" data-act="show-events" style="--ev:${eventLook(v.event).c}">
     ${eventIcon(v.event)}
-    <span class="evmain"><b>${esc(eventName(v.event))}</b><span class="evtext">${esc(eventText(v.event))}</span></span>
+    <b class="evname">${esc(eventName(v.event))}</b><span class="evtext">${esc(eventText(v.event))}</span>
     <span class="evmeta"><span class="evdots" role="img" aria-label="${esc(t('turnsLeft', v.eventTurns))}" title="${esc(t('turnsLeft', v.eventTurns))}">${Array.from({ length: total }, (_, i) => `<i class="${i < v.eventTurns ? 'on' : ''}"></i>`).join('')}</span>
     ${v.nextEvent ? `<span class="evnext" style="--ev:${eventLook(v.nextEvent).c}"><em>${t('nextEvent')}:</em> ${eventIcon(v.nextEvent)}<span>${esc(eventName(v.nextEvent))}</span></span>` : ''}</span>
   </button>`;

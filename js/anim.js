@@ -8,6 +8,7 @@
 // runs while no action is happening.
 
 const DUR = 480;
+const SPLASH = 2200; // how long a new event stays large, in ms
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let lastKey;
 
@@ -128,4 +129,51 @@ function dealIn(snap) {
       ], { duration: 420, delay: 220, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'backwards' });
     });
   });
+}
+
+let lastEvent;  // the event the player has already seen, as "game|event"
+let splash = null;
+
+export function clearSplash() {
+  splash?.remove();
+  splash = null;
+}
+
+// Call after every game render. A new event appears large in the middle of the
+// screen, then shrinks into its banner. It never blocks clicks. After a page
+// reload the running event is already known, so nothing is shown.
+export function announceEvent(v, resumed, html) {
+  if (v.phase === 'over') return clearSplash();
+  if (!v.event || v.phase === 'captains') { lastEvent = null; return; }
+  const seen = lastEvent;
+  if (seen === v.event) return;
+  lastEvent = v.event;
+  if (!seen && resumed) return;
+  clearSplash();
+  document.body.insertAdjacentHTML('beforeend', html);
+  const el = splash = document.body.lastElementChild;
+  const done = () => { if (splash === el) clearSplash(); };
+  if (reduced() || !el.animate) { setTimeout(done, SPLASH); return; }
+  const mid = 'translate(-50%, -50%)';
+  el.animate([{ transform: `${mid} scale(.8)`, opacity: 0 }, { transform: `${mid} scale(1)`, opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2, .8, .3, 1)' });
+  setTimeout(() => {
+    if (splash !== el) return;
+    const bar = document.querySelector('#board .evbar');
+    const r = el.getBoundingClientRect(), to = bar?.getBoundingClientRect();
+    const dx = to ? to.left + to.width / 2 - (r.left + r.width / 2) : 0;
+    const dy = to ? Math.max(to.top + to.height / 2, 0) - (r.top + r.height / 2) : 0;
+    el.animate([
+      { transform: mid, opacity: 1 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.3)`, opacity: 0 },
+    ], { duration: 380, easing: 'cubic-bezier(.4, 0, .8, .6)', fill: 'forwards' }).finished.then(() => {
+      done();
+      document.querySelector('#board .evbar')?.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }], { duration: 500 });
+    }, done);
+  }, SPLASH);
+}
+
+// Leaving a game or going back to the lobby forgets the event.
+export function resetEvent() {
+  clearSplash();
+  lastEvent = null;
 }

@@ -255,6 +255,7 @@ function leave() {
   app.conn2cid.clear();
   app.cid2conn.clear();
   clearUi();
+  Anim.resetEvent();
   setUrl(null);
   const last = store.get('vp-last-room');
   app.resume = validRoomCode(last) && loadSavedHost(last)?.lobby && app.onlineOk ? last : null;
@@ -503,6 +504,7 @@ function refresh() {
   if (app.screen === 'menu') {
     if (app.shell !== 'menu') { root.innerHTML = UI.menuHtml(app); app.shell = 'menu'; }
   } else if (app.screen === 'lobby') {
+    Anim.resetEvent();
     keepInput(() => {
       const scroll = window.scrollY;
       root.innerHTML = UI.lobbyHtml(app);
@@ -526,6 +528,7 @@ function refresh() {
       $('#dock').innerHTML = UI.dockHtml(app);
     });
     Anim.play(app, snap);
+    Anim.announceEvent(app.view, !snap && app.view.round > 1, app.view.event ? UI.eventSplash(app.view.event) : '');
     const mine = app.view.phase !== 'over' && waitingOn(app.view).includes(app.seat);
     document.title = mine ? t('titleTurn') : t('title');
     document.body.classList.toggle('my-turn', mine);
