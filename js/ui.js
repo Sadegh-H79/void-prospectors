@@ -521,7 +521,7 @@ export function captainsModal(app) {
   const picker = captainPicker(v);
   const left = new Set(captainsLeft(v));
   const owners = id => v.players.filter(p => p.captain === id).map(p => bdi(p.name)).join(', ');
-  return `<h2>${t('chooseCaptain')}</h2><p>${t('captainIntro', { n: v.captainPool.length })}</p>
+  return `<h2>${t('chooseCaptain')}</h2>
     ${picker >= 0 && picker !== app.seat ? `<p class="hint">${t('pickNow', { name: bdi(v.players[picker].name) })}</p>` : ''}
     <div class="choices">${v.captainPool.map(id => {
       const mine = picker === app.seat && left.has(id);
