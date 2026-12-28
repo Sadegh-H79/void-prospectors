@@ -509,7 +509,7 @@ body.modal-open { overflow: hidden; }
 }
 @media (max-width: 720px) {
   :root { --cw: calc((100vw - 32px - 4 * 7px) / 5); }
-  .card { --bandtop: calc(var(--cw) * .04); --band: calc(var(--cw) * .25); --pip: calc(var(--cw) * .235); }
+  .card { --bandtop: 2px; --band: calc(var(--cw) * .25); --pip: calc(var(--cw) * .235); }
   .table { padding: 10px; }
   .bank { display: grid; grid-template-columns: repeat(6, 1fr); justify-items: center; width: calc(var(--cw) * 5 + 28px); padding: 8px; }
   .token { width: 50px; height: 50px; }
@@ -581,7 +581,7 @@ body.modal-open { overflow: hidden; }
 /* phones, landscape: the dock becomes a column on the right so the board gets the full height */
 @media (orientation: landscape) and (max-height: 520px) {
   :root { --dockw: clamp(250px, 34vw, 300px); --cw: min(84px, calc((100vw - var(--dockw) - 60px - env(safe-area-inset-left)) / 6)); }
-  .card { --bandtop: calc(var(--cw) * .04); --band: calc(var(--cw) * .25); --pip: calc(var(--cw) * .235); }
+  .card { --bandtop: 2px; --band: calc(var(--cw) * .25); --pip: calc(var(--cw) * .235); }
   .game { min-height: 100vh; padding-right: var(--dockw); grid-template-rows: auto 1fr; }
   .top { padding: 6px 12px 6px max(12px, env(safe-area-inset-left)); gap: 6px; }
   .top .chip { padding: 4px 9px; font-size: 12px; }
