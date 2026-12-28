@@ -233,8 +233,8 @@ export function topHtml(app) {
     <span class="spacer"></span>
     ${app.role !== 'local' ? `<span class="chip net s-${esc(app.status)}">${app.status === 'online' ? t('online') : ['joining', 'blocked', 'no-server', 'host-offline'].includes(app.status) ? t('status.connecting') : esc(statusText(app))}</span>` : ''}
     ${app.role !== 'local' ? `<button class="btn small" data-act="copy-link">${t('inviteLink')}</button>` : ''}
-    <button class="btn small assist${app.assist ? ' on' : ''}" data-act="assist" aria-pressed="${app.assist ? 'true' : 'false'}" title="${esc(t('assistTitle'))}">${t('assist')}</button>
     ${langButton()}
+    <button class="btn small assist${app.assist ? ' on' : ''}" data-act="assist" aria-pressed="${app.assist ? 'true' : 'false'}" title="${esc(t('assistTitle'))}">${t('assist')}</button>
     <button class="btn small" data-act="rules">${t('rules')}</button>
     <button class="btn small" data-act="leave">${t('leave')}</button>`;
 }
