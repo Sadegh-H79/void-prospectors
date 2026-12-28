@@ -224,7 +224,7 @@ input.seat-name { min-height: 36px; padding: 6px 10px; }
    A translucent band across the top holds the points and the bonus crystal; the
    cost runs up the bottom-left corner, one crystal per colour with the amount in it. */
 .card {
-  --tint: #7a7f95; --pip: calc(var(--cw) * .2); --band: calc(var(--cw) * .22); --bandtop: calc(var(--cw) * .06);
+  --tint: #7a7f95; --pip: calc(var(--cw) * .2); --band: calc(var(--cw) * .22); --bandtop: calc(var(--cw) * .02);
   --mix1: 58%; --mix2: 40%;
   width: var(--cw); aspect-ratio: 5 / 7; border-radius: var(--radius); padding: 0; display: block;
   background:
