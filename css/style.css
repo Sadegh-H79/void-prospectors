@@ -250,7 +250,9 @@ button.card:not(.affordable):not(.focused):hover { box-shadow: 0 8px 20px rgba(0
 .card.focused { transform: translateY(-4px); box-shadow: 0 0 0 3px var(--accent), 0 10px 24px rgba(0, 0, 0, .5); }
 .ctop {
   position: absolute; left: 0; right: 0; top: var(--bandtop); height: var(--band); padding: 0 calc(var(--cw) * .06) 0 calc(var(--cw) * .08);
-  display: flex; justify-content: space-between; align-items: center; background: rgba(4, 4, 10, .62);
+  display: flex; justify-content: space-between; align-items: center;
+  /* a strip thinner than the row, so the points and crystal stand a little proud of it */
+  background: linear-gradient(rgba(4, 4, 10, .62), rgba(4, 4, 10, .62)) center / 100% 62% no-repeat;
 }
 .card .pts { font-family: Inter, var(--title); font-weight: 800; font-size: calc(var(--cw) * .2); line-height: 1; color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, .7); }
 .card .bonus { display: flex; margin-left: auto; }
