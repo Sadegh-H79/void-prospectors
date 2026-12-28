@@ -30,7 +30,7 @@ export function prepareGems() {
 
 // n: optional number printed in the middle of the crystal (costs).
 export function gem(color, size = 24, extra = '', n = null) {
-  const num = n == null ? '' : `<text x="12" y="${color === 'verdite' ? 14.5 : 12.4}" class="gem-n">${n}</text>`;
+  const num = n == null ? '' : `<text x="12" y="${color === 'verdite' ? 12.8 : 12.4}" class="gem-n">${n}</text>`;
   const box = 24 + GEM_PAD * 2;
   return `<svg class="gem g-${color}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" ${extra}><image href="${gemPicture[color]}" x="${-GEM_PAD}" y="${-GEM_PAD}" width="${box}" height="${box}"/>${num}</svg>`;
 }

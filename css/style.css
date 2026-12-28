@@ -205,6 +205,8 @@ input.seat-name { min-height: 36px; padding: 6px 10px; }
 .token .n { position: absolute; right: -4px; bottom: -4px; min-width: 24px; height: 24px; border-radius: 12px; background: #0d0b1e; border: 1px solid var(--line); font: 700 13px/22px Inter, sans-serif; padding: 0 5px; }
 .token:hover:not(:disabled) { transform: translateY(-2px); border-color: rgba(255, 255, 255, .45); }
 .token:disabled { cursor: default; }
+/* centred on the holder itself, so every browser agrees */
+.token .gem { position: absolute; inset: 0; margin: auto; }
 .bank .token:disabled .gem { opacity: .55; }
 .token.selected { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 204, 77, .35); }
 .token.selected.s2 { box-shadow: 0 0 0 3px rgba(255, 204, 77, .35), 0 0 0 7px rgba(255, 204, 77, .18); }
