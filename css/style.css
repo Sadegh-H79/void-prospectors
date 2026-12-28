@@ -37,6 +37,10 @@ body::before {
     radial-gradient(900px 600px at -10% 110%, rgba(79, 141, 255, .18), transparent 60%);
   background-size: 420px 420px, 420px 420px, 420px 420px, 420px 420px, 420px 420px, 420px 420px, 420px 420px, 420px 420px, auto, auto;
 }
+/* Nothing may ever stick out sideways, not even for a moment in an animation: a
+   phone answers that by zooming the whole page out and back. The clip on body
+   alone doesn't prevent it, because it is applied to the window. */
+#app { overflow-x: clip; }
 h1, h2, h3, h4 { font-family: var(--title); line-height: 1.1; margin: 0 0 .5em; letter-spacing: .01em; }
 h1 { font-size: clamp(36px, 7vw, 64px); }
 h2 { font-size: 26px; }
@@ -465,7 +469,8 @@ html[lang=fa] :where(.log, .action, .sheet) { line-height: 1.75; }
 .results tr.win td { color: var(--gold); font-weight: 700; }
 body.modal-open { overflow: hidden; }
 
-.flyer { position: fixed; z-index: 15; pointer-events: none; will-change: transform, opacity; }
+.flyers { position: fixed; inset: 0; z-index: 15; overflow: hidden; pointer-events: none; }
+.flyer { position: absolute; will-change: transform, opacity; }
 .flyer > .card { width: 100%; height: 100%; margin: 0; box-shadow: 0 12px 30px rgba(0, 0, 0, .55); }
 .flyer > .gem { width: 100%; height: 100%; }
 .slots { perspective: 800px; }
@@ -576,7 +581,7 @@ body.modal-open { overflow: hidden; }
   .chname { display: none; }
   .side { position: static; }
   .dock {
-    position: fixed; top: 0; right: 0; bottom: 0; width: var(--dockw); overflow-y: auto; overscroll-behavior: contain;
+    position: fixed; top: 0; right: 0; bottom: 0; width: var(--dockw); overflow: hidden auto; overscroll-behavior: contain;
     grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px;
     padding: 10px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) 10px;
     border-top: 0; border-left: 1px solid var(--line);

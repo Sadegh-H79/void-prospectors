@@ -73,13 +73,21 @@ function centerOf(el) {
   return { x, y, r };
 }
 
+// Flying copies live in one layer that is exactly the size of the screen and cuts
+// off whatever leaves it.
+let layer = null;
 function flyer(html, rect) {
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.className = 'flyers';
+    document.body.appendChild(layer);
+  }
   const f = document.createElement('div');
   f.className = 'flyer';
   f.innerHTML = html;
   Object.assign(f.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
   f.style.setProperty('--cw', `${rect.width}px`);
-  document.body.appendChild(f);
+  layer.appendChild(f);
   return f;
 }
 
@@ -113,8 +121,11 @@ function flyCard(html, rect, dest, revealDest) {
   else bump(dest, DUR);
 }
 
+// Small things grow by 12%; wide ones, like a player's panel on a phone, by a few pixels.
 function bump(el, delay) {
-  el?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 260, delay });
+  if (!el) return;
+  const s = Math.min(1.12, 1 + 10 / (el.offsetWidth || 1));
+  el.animate([{ transform: 'scale(1)' }, { transform: `scale(${s})` }, { transform: 'scale(1)' }], { duration: 260, delay });
 }
 
 // A new card that replaced a taken one slides in from its deck.
