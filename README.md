@@ -31,6 +31,7 @@ The host's browser runs the game, so the host keeps their tab open. If the host 
 | `js/net.js` | Peer-to-peer networking with PeerJS (WebRTC) |
 | `js/ui.js`, `js/art.js` | Screens, the faceted crystals and the card art loader |
 | `img/cards/` | Optional card paintings, one per tier and colour (see its README) |
+| `js/patch.js` | Updates only the parts of the page that changed |
 | `js/main.js` | Wires it all together |
 | `js/config.js` | Optional: TURN servers or your own signalling server |
 | `sim/test.mjs` | Rules tests (`node sim/test.mjs`) |

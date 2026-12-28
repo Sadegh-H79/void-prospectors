@@ -4,11 +4,12 @@
 import { viewFor, waitingOn, captainPicker } from './engine.js';
 import { GameHost, loadSavedHost, forgetHost } from './host.js';
 import { HostNet, GuestNet, makeRoomCode, validRoomCode, netAvailable } from './net.js';
-import { SVG_DEFS, loadCardArt, loadCharterArt } from './art.js';
+import { SVG_DEFS, loadCardArt, loadCharterArt, prepareGems } from './art.js';
 import { CHARTERS } from './cards.js';
 import * as UI from './ui.js';
 import { t, tErr, applyLang, setLang, getLang } from './i18n.js';
 import * as Anim from './anim.js';
+import { patch, setHtml } from './patch.js';
 
 const $ = s => document.querySelector(s);
 const root = $('#app');
@@ -37,11 +38,12 @@ store.set('vp-cid', app.cid);
 
 // ---------- start-up ----------
 
-function init() {
+async function init() {
   applyLang();
   document.body.insertAdjacentHTML('afterbegin', SVG_DEFS);
   loadCardArt();
   loadCharterArt(CHARTERS.length);
+  await prepareGems();
   const room = new URLSearchParams(location.search).get('room');
   if (validRoomCode(room) && app.onlineOk) {
     const saved = loadSavedHost(room);
@@ -372,8 +374,6 @@ const handlers = {
     if (typed != null) app.name = typed;
     setLang(getLang() === 'fa' ? 'en' : 'fa');
     app.shell = null;
-    const m = $('#modal');
-    if (m) m.dataset.kind = '';
     refresh();
   },
   leave: () => openModal({ kind: 'leave' }),
@@ -500,6 +500,8 @@ function keepInput(fn) {
   }
 }
 
+let shownLog = null;
+
 function refresh() {
   if (app.screen === 'menu') {
     if (app.shell !== 'menu') { root.innerHTML = UI.menuHtml(app); app.shell = 'menu'; }
@@ -514,21 +516,23 @@ function refresh() {
       if (log) log.scrollTop = log.scrollHeight;
     });
   } else if (app.screen === 'game' && app.view) {
-    const snap = app.shell === 'game' ? Anim.snapshot() : null;
-    keepInput(() => {
-      if (app.shell !== 'game') { root.innerHTML = UI.gameShellHtml(app); app.shell = 'game'; }
-      autoModals();
-      $('#top').innerHTML = UI.topHtml(app);
-      $('#board').innerHTML = UI.boardHtml(app);
-      $('#players').innerHTML = UI.playersHtml(app);
-      const log = $('#log');
-      const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 30;
-      log.innerHTML = UI.logHtml(app) + (app.role !== 'local' ? (app.lobby?.chat || []).slice(-6).map(m => `<p class="chatline"><b>${UI.esc(m.from)}:</b> ${UI.esc(m.text)}</p>`).join('') : '');
-      if (atBottom) log.scrollTop = log.scrollHeight;
-      $('#dock').innerHTML = UI.dockHtml(app);
-    });
+    const opened = app.shell !== 'game';
+    const snap = opened ? null : Anim.snapshot(app.view);
+    if (opened) keepInput(() => { root.innerHTML = UI.gameShellHtml(app); app.shell = 'game'; });
+    autoModals();
+    // The log reads its own scroll position, so it goes before the other parts change the layout.
+    const log = $('#log');
+    const logHtml = UI.logHtml(app) + (app.role !== 'local' ? (app.lobby?.chat || []).slice(-6).map(m => `<p class="chatline"><b>${UI.esc(m.from)}:</b> ${UI.esc(m.text)}</p>`).join('') : '');
+    const atBottom = opened || logHtml !== shownLog ? log.scrollTop + log.clientHeight >= log.scrollHeight - 30 : false;
+    shownLog = logHtml;
+    const logChanged = setHtml(log, logHtml);
+    patch($('#top'), UI.topHtml(app));
+    patch($('#board'), UI.boardHtml(app));
+    patch($('#players'), UI.playersHtml(app));
+    patch($('#dock'), UI.dockHtml(app));
+    if (logChanged && atBottom) log.scrollTop = log.scrollHeight;
     Anim.play(app, snap);
-    Anim.announceEvent(app.view, !snap && app.view.round > 1, app.view.event ? UI.eventSplash(app.view.event) : '');
+    Anim.announceEvent(app.view, opened && app.view.round > 1, app.view.event ? UI.eventSplash(app.view.event) : '');
     const mine = app.view.phase !== 'over' && waitingOn(app.view).includes(app.seat);
     document.title = mine ? t('titleTurn') : t('title');
     document.body.classList.toggle('my-turn', mine);
@@ -559,10 +563,8 @@ function renderModal() {
   else if (k === 'results' && app.view) html = UI.resultsModal(app);
   else if (k === 'leave') html = UI.leaveModal(app);
   else if (k === 'handoff') html = UI.handoffModal(app.modal.name);
-  if (!html) { m.hidden = true; m.innerHTML = ''; document.body.classList.remove('modal-open'); return; }
-  const same = m.dataset.kind === k && !m.hidden && k === 'rules';
-  m.dataset.kind = k;
-  if (!same) m.innerHTML = `<div class="sheet${k === 'handoff' ? ' handoff' : ''}" role="dialog" aria-modal="true">${k === 'handoff' ? '' : UI.closeX()}${html}</div>`;
+  if (!html) { m.hidden = true; setHtml(m, ''); document.body.classList.remove('modal-open'); return; }
+  setHtml(m, `<div class="sheet${k === 'handoff' ? ' handoff' : ''}" role="dialog" aria-modal="true">${k === 'handoff' ? '' : UI.closeX()}${html}</div>`);
   m.hidden = false;
   document.body.classList.add('modal-open');
 }

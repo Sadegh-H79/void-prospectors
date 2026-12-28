@@ -12,7 +12,11 @@ const SPLASH = 2200; // how long a new event stays large, in ms
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 let lastKey;
 
-export function snapshot() {
+const actionKey = a => (a ? `${a.seq}|${JSON.stringify(a)}` : null);
+
+// Measuring the table costs time, so do it only when play() will animate.
+export function snapshot(v) {
+  if (!v?.lastAction || lastKey === undefined || actionKey(v.lastAction) === lastKey || reduced()) return null;
   const cards = new Map();
   document.querySelectorAll('#board .slots .card[data-id], #dock .myres .card[data-id]').forEach(el => {
     cards.set(el.dataset.id, { rect: el.getBoundingClientRect(), html: el.outerHTML });
@@ -25,7 +29,7 @@ export function snapshot() {
 export function play(app, snap) {
   const v = app.view;
   const a = v?.lastAction;
-  const key = a ? `${a.seq}|${JSON.stringify(a)}` : null;
+  const key = actionKey(a);
   if (lastKey === undefined || !a || key === lastKey || !snap) { lastKey = key; return; }
   lastKey = key;
   if (reduced() || !Element.prototype.animate) return;
@@ -132,11 +136,12 @@ function dealIn(snap) {
 }
 
 let lastEvent;  // the event the player has already seen, as "game|event"
-let splash = null;
+let splash = null, dim = null;
 
 export function clearSplash() {
   splash?.remove();
-  splash = null;
+  dim?.remove();
+  splash = dim = null;
 }
 
 // Call after every game render. A new event appears large in the middle of the
@@ -150,18 +155,21 @@ export function announceEvent(v, resumed, html) {
   lastEvent = v.event;
   if (!seen && resumed) return;
   clearSplash();
-  document.body.insertAdjacentHTML('beforeend', html);
+  document.body.insertAdjacentHTML('beforeend', `<div class="evdim"></div>${html}`);
   const el = splash = document.body.lastElementChild;
+  const shade = dim = el.previousElementSibling;
   const done = () => { if (splash === el) clearSplash(); };
   if (reduced() || !el.animate) { setTimeout(done, SPLASH); return; }
   const mid = 'translate(-50%, -50%)';
   el.animate([{ transform: `${mid} scale(.8)`, opacity: 0 }, { transform: `${mid} scale(1)`, opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2, .8, .3, 1)' });
+  shade.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
   setTimeout(() => {
     if (splash !== el) return;
     const bar = document.querySelector('#board .evbar');
     const r = el.getBoundingClientRect(), to = bar?.getBoundingClientRect();
     const dx = to ? to.left + to.width / 2 - (r.left + r.width / 2) : 0;
     const dy = to ? Math.max(to.top + to.height / 2, 0) - (r.top + r.height / 2) : 0;
+    shade.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'forwards' });
     el.animate([
       { transform: mid, opacity: 1 },
       { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.3)`, opacity: 0 },

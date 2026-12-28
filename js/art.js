@@ -77,10 +77,48 @@ const GEM_DEFS = Object.entries(GEM_INK).map(([c, [, light, mid, dark]]) =>
   `<linearGradient id="gb-${c}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${light}"/><stop offset=".5" stop-color="${mid}"/><stop offset="1" stop-color="${dark}"/></linearGradient>
   <linearGradient id="gt-${c}" x1=".1" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="${light}"/><stop offset=".45" stop-color="${mid}"/><stop offset="1" stop-color="${mid}" stop-opacity=".85"/></linearGradient>`).join('');
 
+// About a hundred crystals are on the table at once. Drawing each one from its
+// facets, with a live glow filter, is slow on phones, so every colour is drawn
+// once into a small picture with its glow and shadow, and that picture is reused.
+const GEM_GLOW = {
+  ice: 'rgba(255,255,255,.55)', plasma: 'rgba(80,150,255,.8)', verdite: 'rgba(70,230,110,.7)',
+  ferrite: 'rgba(255,80,80,.75)', void: 'rgba(200,205,220,.35)', stardust: 'rgba(255,204,77,.7)',
+};
+const GEM_PAD = 6;    // room for the glow around the 24-unit crystal
+const GEM_SCALE = 6;  // picture pixels per unit: sharp up to 48px on a 3x screen
+const gemPicture = {};
+
+async function drawGem(color) {
+  const box = 24 + GEM_PAD * 2, size = box * GEM_SCALE;
+  const img = new Image();
+  img.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${-GEM_PAD} ${-GEM_PAD} ${box} ${box}"><defs>${GEM_DEFS}</defs>${GEM_BODY[color]}</svg>`);
+  await img.decode();
+  const layer = (src, shadow, blur, y) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const x = c.getContext('2d');
+    Object.assign(x, { shadowColor: shadow, shadowBlur: blur * GEM_SCALE, shadowOffsetY: y * GEM_SCALE });
+    x.drawImage(src, 0, 0, size, size);
+    return c;
+  };
+  const done = layer(layer(img, GEM_GLOW[color], 4, 0), 'rgba(0,0,0,.6)', 4, 1);
+  const blob = await new Promise(r => done.toBlob(r));
+  if (blob) gemPicture[color] = URL.createObjectURL(blob);
+}
+
+// Resolves when the pictures are ready. If a browser can't make them, or takes
+// too long, crystals are simply drawn from their facets.
+export function prepareGems() {
+  const all = Promise.allSettled(Object.keys(GEM_BODY).map(drawGem));
+  return Promise.race([all, new Promise(r => setTimeout(r, 1500))]);
+}
+
 // n: optional number printed in the middle of the crystal (costs).
 export function gem(color, size = 24, extra = '', n = null) {
   const num = n == null ? '' : `<text x="12" y="${color === 'verdite' ? 14.5 : 12.4}" class="gem-n">${n}</text>`;
-  return `<svg class="gem g-${color}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" ${extra}>${GEM_BODY[color]}${num}</svg>`;
+  const box = 24 + GEM_PAD * 2;
+  const body = gemPicture[color] ? `<image href="${gemPicture[color]}" x="${-GEM_PAD}" y="${-GEM_PAD}" width="${box}" height="${box}"/>` : GEM_BODY[color];
+  return `<svg class="gem g-${color}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" ${extra}>${body}${num}</svg>`;
 }
 
 // Small deterministic variety per card.
@@ -112,16 +150,18 @@ export function charterArt(seed, color = 'void') {
 }
 
 // Painted card backgrounds. Each tier and colour can have a painting at
-// img/cards/t{tier}-{colour}.webp. The ones that load are handed to the CSS as
-// --art-t1-white and so on; cards without one keep their tinted placeholder.
+// img/cards/t{tier}-{colour}.webp. One that loads replaces the whole placeholder
+// background, so the gradients under it are not painted; cards without a
+// painting keep their tinted placeholder.
 const ART_COLOUR = { ice: 'white', plasma: 'blue', verdite: 'green', ferrite: 'red', void: 'black' };
-export function loadCardArt(root = document.documentElement) {
+export function loadCardArt() {
+  const style = document.createElement('style');
+  document.head.append(style);
   for (const tier of [1, 2, 3]) {
-    for (const c of Object.values(ART_COLOUR)) {
+    for (const [gemColor, c] of Object.entries(ART_COLOUR)) {
       const src = `img/cards/t${tier}-${c}.webp`;
       const img = new Image();
-      // absolute, because a url() inside a custom property resolves against the stylesheet that uses it
-      img.onload = () => root.style.setProperty(`--art-t${tier}-${c}`, `url("${new URL(src, document.baseURI).href}")`);
+      img.onload = () => { style.textContent += `.card.t${tier}.c-${gemColor} { background: url("${new URL(src, document.baseURI).href}") center / cover no-repeat; }\n`; };
       img.src = src;
     }
   }
@@ -136,7 +176,7 @@ export function loadCharterArt(count) {
     const src = `img/charters/c${String(id + 1).padStart(2, '0')}.webp`;
     const img = new Image();
     img.onload = () => {
-      style.textContent += `.charter[data-ch="${id}"] .ctile { --art: url("${new URL(src, document.baseURI).href}"); }
+      style.textContent += `.charter[data-ch="${id}"] .ctile { background: url("${new URL(src, document.baseURI).href}") center / cover no-repeat; }
 .charter[data-ch="${id}"] .cemblem { display: none; }\n`;
     };
     img.src = src;
