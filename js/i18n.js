@@ -28,7 +28,6 @@ const EN = {
   langSwitchLabel: 'نمایش به فارسی',
   // menu
   tagline: 'Mine the asteroid belt, build stations and megastructures, win the backing of the great guilds. A card game for 2 to 4 players.',
-  loading: 'Loading the asteroid belt…',
   yourName: 'Your name',
   namePlaceholder: 'Captain name',
   invited: 'You\'ve been invited to room <b>{code}</b>.',
@@ -271,7 +270,6 @@ const FA = {
   langSwitch: 'English',
   langSwitchLabel: 'Show in English',
   tagline: 'در کمربند سیارک‌ها معدن بزن، ایستگاه و ابرسازه بساز و حمایت صنف‌های بزرگ را به دست بیاور. یک بازی کارتی برای 2 تا 4 نفر.',
-  loading: 'در حال بارگذاری کمربند سیارک‌ها…',
   yourName: 'نام تو',
   namePlaceholder: 'نام کاپیتان',
   invited: 'به اتاق <b>{code}</b> دعوت شده‌ای.',

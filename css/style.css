@@ -1,4 +1,15 @@
 /* Void Prospectors */
+/* Fonts come with the game, so a phone needs no second server before it can show text.
+   All three are free to share (SIL Open Font License). A file loads only when the page
+   uses a character in its range: Persian text brings in Vazirmatn. */
+@font-face { font-family: 'Chakra Petch'; font-weight: 500; font-display: swap; src: url(../fonts/chakra-petch-500.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Chakra Petch'; font-weight: 700; font-display: swap; src: url(../fonts/chakra-petch-700.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Inter'; font-weight: 400 700; font-display: swap; src: url(../fonts/inter-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Inter'; font-weight: 400 700; font-display: swap; src: url(../fonts/inter-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Vazirmatn'; font-weight: 400 800; font-display: swap; src: url(../fonts/vazirmatn-arabic.woff2) format('woff2'); unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+2010-2011, U+204F, U+FB50-FDFF, U+FE70-FEFC; }
+/* Only the letters on the language button, so English players skip the Persian font. */
+@font-face { font-family: 'Vazirmatn Button'; font-weight: 600; font-display: swap; src: url(data:font/woff2;base64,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) format('woff2'); unicode-range: U+0600-06FF; }
+@font-face { font-family: 'Vazirmatn Button'; font-weight: 600; font-display: swap; src: url(data:font/woff2;base64,d09GMgABAAAAAASoAA8AAAAACLwAAARNAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbgSQcPAZgP1NUQVQqAGQRCAqFPIRmATYCJAMoCxYABCAFhDgHIBtLByieg3HjXFqjOUUpBNtEzOuPL5/Fwz/7+/+fa599IaYXJTQRkYpgFr5wfmh/dKWHn97LXiFPAWVrrJUVJukB9t992f0PkL45eAdOxzsdHcbnC6X0/sNzriWY0PkWWBbowwALTAtYGsZuImLi6gLFgEQIBUKgUFd13EeO7uFC7KKh2AKxyzBphtjVKtoGsdzhB8lbtQTbwJseJ5VQh3yJLk+mpw5uUsD/7V1gKY7cmsqbhT1PIrWCH8vIFbFfIjNTfF8Ej2y0AKvUkDNfKAfKweQoge1pOjSZy4OcHh5LQbRSC2WydEllPB4ioP3G4QwgVH7PPwdA/oWccAABaX9PHdDOXQj5AtVc0Mx12zID7RJIBEReMhcgQQbV3ASquZsKlAvmhnat+hhZ2FDf8NH61zoHrLDMUgtzAS4V4pvKEApBNVAOfAcQkwBIqdyQkUhEr5ZG2MKqZe4R7v5pTk3xcAiO4Tv8czsEBke1M7c8p2RH3q6i/P2//1447c8/h8+5+7Boeja81seBbLYR/QFsszzQ8Cwy5mEays6JW39GLAFLyHWq883qx7gX5xyQstJIfnHB/AOZxhgXHHXVLk/JzKK5NqFNB879OZuj+HNkC/8D4tQXxpz9Y9YfQG6O1vC7OY8Vr0d58iT3SU7LX+DxsApb2dtV9Nva+11LRE/dnmL9sUcQqc7Y//mzxneryrj/5Yvum4mPMfNH3Xi58nzjotRpPS8GXZZPbugfMnHcrvSzJREbDT/PTZu8al6vcnbFhcCBfqGLle93TDl65NVZww+vvTWy4qV6EYttaKkY4jXhajciqztF2XUsg6RkGUTdA8hVIFfJP5Nhke718cm7zauZwgOLHhcemJDLZ6YzGiRFBC/eDtH/EoQPERLLYPa2tjJ7GQTlgOj/Pf1idbc5HO/+P2O+9VlpenV67P7lS/t4+xY9LzwyPofHTGXUiotqeEl2uJqZUq7Ok4fZo3Yy1SOlYnLBqfkTpr2bt2KF2nvoXImksitVlJqqkmSwQoZEHegjx5IK64IrM44v/GHlig2ifwW13XJUXsNCSwCwbz+4oMNF1rnO/4qygd+83fLBLyO/fIW/hWVrPpu+PPR6nE8BuRIQvCtRLx3st83hApxemDlNmx4y3WOr6e4z9aTbOJNqoMt3muQ+BE5boCEpRqDQTJ5m8fImz8SSvXRBWoD7ADkxVNpFTJR6Qczo7xYx1RnexBzNkSPOlaLaCKV6h4EhQnFc+4NHnvLYppmdw1CYkZ4BDSlRpFg5hMuAhPCpDGOEWanQbBAmzM6EpEFDGg2gGdhhFCSLAY3mQCEUKqRnRDMYoFZAw86qEKZCoRmZkTAtFazQoJF7Zc8ml42kN8BiKy6FSIEiYikG1IvRdsnPa+kxR1JyfRYju07FiA2OUn1HzBRNhBg5rJQC72ILddgO0yvUr00PAfJ0PoqDZGXUxM5Cyw34kgFaAAAAAA==) format('woff2'); unicode-range: U+0020-007A; }
 :root {
   color-scheme: dark;
   --bg: #0d0b1e;
@@ -169,7 +180,6 @@ input.seat-name { min-height: 36px; padding: 6px 10px; }
 .cemblem { display: grid; width: 62%; margin-top: calc(var(--chs) * .1); }
 .cemblem svg { width: 100%; height: auto; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6)); }
 .charter .reqs { margin-top: calc(var(--rh) * -.55); position: relative; z-index: 1; }
-.charter .chname { display: none; }
 .charters { padding-bottom: calc(var(--rh) * .45); }
 .charter.pick { --chs: 140px; --rh: 34px; cursor: pointer; }
 .choices:has(.charter) { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
@@ -251,8 +261,11 @@ input.seat-name { min-height: 36px; padding: 6px 10px; }
 .card.t3 { --mix1: 36%; --mix2: 18%; }
 .card.c-ice { --tint: #c3cad8; } .card.c-plasma { --tint: #2f6fe0; } .card.c-verdite { --tint: #1f9f48; }
 .card.c-ferrite { --tint: #c8323a; } .card.c-void { --tint: #44464f; }
-button.card:hover { transform: translateY(-3px); }
-button.card:not(.affordable):not(.focused):hover { box-shadow: 0 8px 20px rgba(0, 0, 0, .4); }
+/* only for a real pointer, as with the crystals */
+@media (hover: hover) {
+  button.card:hover { transform: translateY(-3px); }
+  button.card:not(.affordable):not(.focused):hover { box-shadow: 0 8px 20px rgba(0, 0, 0, .4); }
+}
 .card.empty { background: rgba(255, 255, 255, .02); border: 1.5px dashed rgba(255, 255, 255, .12); box-shadow: none; cursor: default; }
 .card.affordable { box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(255, 204, 77, .35); }
 .card.focused { transform: translateY(-4px); box-shadow: 0 0 0 3px var(--accent), 0 10px 24px rgba(0, 0, 0, .5); }
@@ -265,7 +278,6 @@ button.card:not(.affordable):not(.focused):hover { box-shadow: 0 8px 20px rgba(0
 .card .pts { font-family: Inter, var(--title); font-weight: 800; font-size: calc(var(--cw) * .2); line-height: 1; color: #fff; text-shadow: 0 2px 4px rgba(0, 0, 0, .7); }
 .card .bonus { display: flex; margin-left: auto; }
 .card .bonus .gem { width: calc(var(--band) * 1.02); height: calc(var(--band) * 1.02); }
-.cname { font-size: 10px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cost {
   position: absolute; left: calc(var(--cw) * .06); bottom: calc(var(--cw) * .06); top: calc(var(--bandtop) + var(--band) + var(--cw) * .03);
   display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--cw) * .02);
@@ -393,11 +405,6 @@ button.card:not(.affordable):not(.focused):hover { box-shadow: 0 8px 20px rgba(0
 .pl-grid .lab { justify-self: start; color: var(--dim); font-size: 11px; }
 .pl-grid b { font-weight: 700; }
 .pl-grid i { font-style: normal; color: var(--dim); }
-.res { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; padding: 2px 6px 2px 3px; border-radius: 8px; background: rgba(0, 0, 0, .25); }
-.res .bon { color: var(--ink); }
-.res i { font-style: normal; color: var(--dim); font-size: 12px; }
-.res i::before { content: '+'; opacity: .6; }
-.res .bon + i::before { content: '·'; margin-right: 2px; }
 .pl-meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--dim); }
 .pl-meta .gold { color: var(--gold); }
 .cap { color: var(--violet); font-weight: 600; }
@@ -452,7 +459,7 @@ body.my-turn .dock { border-top-color: rgba(255, 204, 77, .55); }
 .choice em { color: var(--gold); font-size: 13px; }
 .menu-lang { display: flex; justify-content: flex-end; margin-bottom: -10px; }
 .lobby-bar { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; margin-bottom: -6px; }
-.btn.lang { font-family: Vazirmatn, Inter, system-ui, sans-serif; }
+.btn.lang { font-family: 'Vazirmatn Button', Inter, system-ui, sans-serif; }
 .btn.lang .l-short { display: none; }
 @media (max-width: 720px), (orientation: landscape) and (max-height: 520px) {
   .top .btn.lang .l-long { display: none; }
@@ -507,7 +514,6 @@ body.modal-open { overflow: hidden; }
   .token .gem { width: 28px; height: 28px; }
   .tier, .slots { gap: 7px; }
   .card { border-radius: 9px; }
-  .cname { display: none; }
   .top { padding: 8px 10px; }
   .brand { display: none; }
   .dock { padding: 10px; }
@@ -518,7 +524,6 @@ body.modal-open { overflow: hidden; }
   .charter { flex: none; scroll-snap-align: start; }
   .charter.pick { --chs: 92px; --rh: 26px; }
   .choices:has(.charter) { gap: 10px; }
-  .chname { display: none; }
   .top .chip:nth-child(4) { display: none; }
   .top .btn.small { min-height: 32px; padding: 6px 9px; }
   .focus .card { display: none; }
@@ -591,8 +596,6 @@ body.modal-open { overflow: hidden; }
   .token .n { min-width: 20px; height: 20px; font-size: 11px; line-height: 18px; }
   .tier, .slots { gap: 6px; }
   .card { border-radius: 9px; }
-  .cname { display: none; }
-  .chname { display: none; }
   .side { position: static; }
   .dock {
     position: fixed; top: 0; right: 0; bottom: 0; width: var(--dockw); overflow: hidden auto; overscroll-behavior: contain;

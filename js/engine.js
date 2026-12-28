@@ -117,11 +117,6 @@ export function captainPicker(state) {
 
 // ---------- lookups ----------
 
-export const cardDef = id => CARDS[id];
-export const charterDef = id => CHARTERS[id];
-export const captainDef = id => CAPTAINS.find(c => c.id === id);
-export const eventDef = id => EVENTS.find(e => e.id === id);
-export const contractDef = id => CONTRACTS.find(c => c.id === id);
 export const citadelDef = id => CITADELS.find(c => c.id === id);
 
 const hasCaptain = (p, id) => p.captain === id;
@@ -220,7 +215,7 @@ export function charterShortfall(p, charter) {
   return s;
 }
 
-export function eligibleCharters(state, p) {
+function eligibleCharters(state, p) {
   return state.charters.filter(id => charterShortfall(p, CHARTERS[id]) === 0);
 }
 
@@ -276,25 +271,7 @@ function findInMarket(state, id) {
   return null;
 }
 
-// ---------- legality helpers (used by the UI and bots) ----------
-
-export function legalTakes(state, p) {
-  const out = [];
-  const avail = COLORS.filter(c => state.bank[c] > 0);
-  const max = Math.min(maxDifferent(state, p), avail.length);
-  const combos = (arr, k, start = 0, cur = [], acc = []) => {
-    if (cur.length === k) { acc.push(cur.slice()); return acc; }
-    for (let i = start; i < arr.length; i++) { cur.push(arr[i]); combos(arr, k, i + 1, cur, acc); cur.pop(); }
-    return acc;
-  };
-  if (max > 0) out.push(...combos(avail, max));
-  for (const c of COLORS) {
-    if (state.bank[c] < takeTwoMin(state, p)) continue;
-    out.push([c, c]);
-    if (pairExtra(p)) for (const x of avail) if (x !== c) out.push([c, c, x]);
-  }
-  return out;
-}
+// ---------- legality (used by the bots too) ----------
 
 export function hasAnyMove(state, pi) {
   const p = state.players[pi];

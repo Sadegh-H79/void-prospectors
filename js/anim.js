@@ -14,18 +14,21 @@ let lastKey;
 
 const actionKey = a => (a ? `${a.seq}|${JSON.stringify(a)}` : null);
 
-// Measuring the table costs time, so do it only when play() will animate.
+// Measuring the table costs time, so do it only when play() will animate, and
+// only for the card that is about to leave the board.
 export function snapshot(v) {
-  if (!v?.lastAction || lastKey === undefined || actionKey(v.lastAction) === lastKey || reduced()) return null;
-  const cards = new Map();
-  document.querySelectorAll('#board .slots .card[data-id], #dock .myres .card[data-id]').forEach(el => {
-    cards.set(el.dataset.id, { rect: el.getBoundingClientRect(), html: el.outerHTML });
-  });
-  const slots = [...document.querySelectorAll('#board .slots')].map(s => [...s.children].map(c => c.dataset.id ?? null));
-  return { cards, slots };
+  const a = v?.lastAction;
+  if (!a || lastKey === undefined || actionKey(a) === lastKey || reduced()) return null;
+  const el = a.cardId == null ? null : document.querySelector(`#board .slots .card[data-id="${a.cardId}"], #dock .myres .card[data-id="${a.cardId}"]`);
+  return {
+    card: el && { rect: el.getBoundingClientRect(), html: el.outerHTML },
+    slots: [...document.querySelectorAll('#board .slots')].map(s => [...s.children].map(c => c.dataset.id ?? null)),
+  };
 }
 
-// Call after every game render. Animates only when the last action is new.
+// Call after every new view. Animates only when the last action is new. All
+// measuring comes first and all changes to the page after it: mixing the two
+// makes the browser lay out the table again for every flying piece.
 export function play(app, snap) {
   const v = app.view;
   const a = v?.lastAction;
@@ -37,28 +40,29 @@ export function play(app, snap) {
   const mine = a.pi === app.seat && document.querySelector('#dock .mytokens');
   const tokenTarget = c => (mine ? document.querySelector(`#dock .mytokens .tk-${c}`) : playerBox(a.pi));
   const bankToken = c => document.querySelector(`#board .bank .tk-${c}`);
+  const deck = document.querySelector(`#board .tier-${a.tier} .card.back`);
+  const go = []; // what to start once everything is measured
+  bumped.clear();
 
   if (a.type === 'take') {
-    a.colors.forEach((c, i) => flyToken(bankToken(c), tokenTarget(c), i * 90));
+    a.colors.forEach((c, i) => go.push(flyToken(bankToken(c), tokenTarget(c), i * 90)));
   } else if (a.type === 'reserve' || a.type === 'buy') {
-    const from = a.cardId != null ? snap.cards.get(String(a.cardId)) : null;
-    const deck = document.querySelector(`#board .tier-${a.tier} .card.back`);
     let to = playerBox(a.pi);
     if (mine) {
       to = a.type === 'reserve'
         ? [...document.querySelectorAll('#dock .myres .card')].pop() || document.querySelector('#dock .myres')
         : document.querySelector('#dock .myscore');
     }
-    if (from) flyCard(from.html, from.rect, to, a.type === 'reserve' && mine);
-    else if (a.type === 'reserve' && deck) flyCard(deck.outerHTML, deck.getBoundingClientRect(), to, mine);
-    if (a.type === 'reserve' && a.star !== false) flyToken(bankToken('stardust'), tokenTarget('stardust'), 160);
-    dealIn(snap);
+    if (snap.card) go.push(flyCard(snap.card.html, snap.card.rect, to, a.type === 'reserve' && mine));
+    else if (a.type === 'reserve' && deck) go.push(flyCard(deck.outerHTML, deck.getBoundingClientRect(), to, mine));
+    if (a.type === 'reserve' && a.star !== false) go.push(flyToken(bankToken('stardust'), tokenTarget('stardust'), 160));
+    go.push(...dealIn(snap));
   } else if (a.type === 'drift') {
     // Orbital Drift: the card goes back to its deck and a new one is dealt.
-    const from = snap.cards.get(String(a.cardId));
-    if (from) flyCard(from.html, from.rect, document.querySelector(`#board .tier-${a.tier} .card.back`));
-    dealIn(snap);
+    if (snap.card) go.push(flyCard(snap.card.html, snap.card.rect, deck));
+    go.push(...dealIn(snap));
   }
+  go.forEach(start => start?.());
 }
 
 function playerBox(pi) {
@@ -91,45 +95,45 @@ function flyer(html, rect) {
   return f;
 }
 
+// These three measure at once and return a function that starts the animation.
+
 function flyToken(src, dest, delay) {
-  if (!src || !dest) return;
+  if (!src || !dest) return null;
   const g = src.querySelector('.gem');
   const r = (g || src).getBoundingClientRect();
-  const f = flyer(g ? g.outerHTML : '', r);
   const end = centerOf(dest);
   const dx = end.x - (r.left + r.width / 2), dy = end.y - (r.top + r.height / 2);
-  f.animate([
-    { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-    { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 40}px) scale(1.15)`, opacity: 1, offset: 0.5 },
-    { transform: `translate(${dx}px, ${dy}px) scale(.7)`, opacity: 0.6 },
-  ], { duration: DUR, delay, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'backwards' }).finished.then(() => f.remove(), () => f.remove());
-  bump(dest, delay + DUR - 60);
+  return () => {
+    const f = flyer(g ? g.outerHTML : '', r);
+    f.animate([
+      { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+      { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 40}px) scale(1.15)`, opacity: 1, offset: 0.5 },
+      { transform: `translate(${dx}px, ${dy}px) scale(.7)`, opacity: 0.6 },
+    ], { duration: DUR, delay, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'backwards' }).finished.then(() => f.remove(), () => f.remove());
+    bump(dest, end.r.width, delay + DUR - 60);
+  };
 }
 
 function flyCard(html, rect, dest, revealDest) {
-  if (!dest) return;
-  const f = flyer(html, rect);
+  if (!dest) return null;
   const end = centerOf(dest);
   const dx = end.x - (rect.left + rect.width / 2), dy = end.y - (rect.top + rect.height / 2);
   const s = Math.max(0.35, Math.min(1, end.r.width / rect.width));
-  f.animate([
-    { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-    { transform: `translate(0, -10px) scale(1.06)`, opacity: 1, offset: 0.2 },
-    { transform: `translate(${dx}px, ${dy}px) scale(${s})`, opacity: 0.5 },
-  ], { duration: DUR + 80, easing: 'cubic-bezier(.4, 0, .2, 1)' }).finished.then(() => f.remove(), () => f.remove());
-  if (revealDest) dest.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay: DUR, fill: 'backwards' });
-  else bump(dest, DUR);
-}
-
-// Small things grow by 12%; wide ones, like a player's panel on a phone, by a few pixels.
-function bump(el, delay) {
-  if (!el) return;
-  const s = Math.min(1.12, 1 + 10 / (el.offsetWidth || 1));
-  el.animate([{ transform: 'scale(1)' }, { transform: `scale(${s})` }, { transform: 'scale(1)' }], { duration: 260, delay });
+  return () => {
+    const f = flyer(html, rect);
+    f.animate([
+      { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+      { transform: `translate(0, -10px) scale(1.06)`, opacity: 1, offset: 0.2 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${s})`, opacity: 0.5 },
+    ], { duration: DUR + 80, easing: 'cubic-bezier(.4, 0, .2, 1)' }).finished.then(() => f.remove(), () => f.remove());
+    if (revealDest) dest.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay: DUR, fill: 'backwards' });
+    else bump(dest, end.r.width, DUR);
+  };
 }
 
 // A new card that replaced a taken one slides in from its deck.
 function dealIn(snap) {
+  const starts = [];
   document.querySelectorAll('#board .slots').forEach((s, t) => {
     [...s.children].forEach((el, i) => {
       const id = el.dataset.id;
@@ -137,25 +141,37 @@ function dealIn(snap) {
       const deck = s.parentElement.querySelector('.card.back');
       if (!deck) return;
       const d = deck.getBoundingClientRect(), r = el.getBoundingClientRect();
-      el.animate([
+      starts.push(() => el.animate([
         { transform: `translate(${d.left - r.left}px, ${d.top - r.top}px) rotateY(90deg)`, opacity: 0.4 },
         { transform: `translate(${(d.left - r.left) * 0.4}px, ${(d.top - r.top) * 0.4}px) rotateY(60deg)`, opacity: 1, offset: 0.4 },
         { transform: 'none', opacity: 1 },
-      ], { duration: 420, delay: 220, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'backwards' });
+      ], { duration: 420, delay: 220, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'backwards' }));
     });
   });
+  return starts;
+}
+
+// Small things grow by 12%; wide ones, like a player's panel on a phone, by a few
+// pixels. Three crystals landing in the same place bump it once: overlapping
+// animations of one element can't run on the GPU.
+const bumped = new Set();
+function bump(el, width, delay) {
+  if (bumped.has(el)) return;
+  bumped.add(el);
+  const s = Math.min(1.12, 1 + 10 / (width || 1));
+  el.animate([{ transform: 'scale(1)' }, { transform: `scale(${s})` }, { transform: 'scale(1)' }], { duration: 260, delay });
 }
 
 let lastEvent;  // the event the player has already seen, as "game|event"
 let splash = null, dim = null;
 
-export function clearSplash() {
+function clearSplash() {
   splash?.remove();
   dim?.remove();
   splash = dim = null;
 }
 
-// Call after every game render. A new event appears large in the middle of the
+// Call after every new view. A new event appears large in the middle of the
 // screen, then shrinks into its banner. It never blocks clicks. After a page
 // reload the running event is already known, so nothing is shown.
 export function announceEvent(v, resumed, html) {

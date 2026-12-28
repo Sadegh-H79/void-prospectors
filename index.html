@@ -8,18 +8,25 @@
 <meta name="description" content="A free online space-mining card game for 2 to 4 players. Share a room link, no sign-up.">
 <meta name="theme-color" content="#0d0b1e">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.5 L14.8 9.2 L22.5 12 L14.8 14.8 L12 22.5 L9.2 14.8 L1.5 12 L9.2 9.2 Z' fill='%23b480ff'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="css/style.css">
+<!-- every module at once, instead of one round trip per import -->
+<link rel="modulepreload" href="js/engine.js">
+<link rel="modulepreload" href="js/host.js">
+<link rel="modulepreload" href="js/net.js">
+<link rel="modulepreload" href="js/art.js">
+<link rel="modulepreload" href="js/cards.js">
+<link rel="modulepreload" href="js/ui.js">
+<link rel="modulepreload" href="js/i18n.js">
+<link rel="modulepreload" href="js/anim.js">
+<link rel="modulepreload" href="js/patch.js">
+<link rel="modulepreload" href="js/bot.js">
 </head>
 <body>
 <div id="app"><div class="menu"><div class="hero"><h1>Void Prospectors</h1><p class="tag">Loading the asteroid belt…</p></div></div></div>
 <div id="modal" class="modal" hidden></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <noscript><p style="padding:2rem;color:#fff">Void Prospectors needs JavaScript.</p></noscript>
-<script src="js/config.js"></script>
-<script src="js/vendor/peerjs.min.js"></script>
+<script defer src="js/config.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

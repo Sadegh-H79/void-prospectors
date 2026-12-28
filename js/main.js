@@ -3,13 +3,13 @@
 
 import { viewFor, waitingOn, captainPicker } from './engine.js';
 import { GameHost, loadSavedHost, forgetHost } from './host.js';
-import { HostNet, GuestNet, makeRoomCode, validRoomCode, netAvailable } from './net.js';
+import { HostNet, GuestNet, makeRoomCode, validRoomCode, netAvailable, loadPeerLib } from './net.js';
 import { loadCardArt, loadCharterArt, prepareGems } from './art.js';
 import { CHARTERS } from './cards.js';
 import * as UI from './ui.js';
 import { t, tErr, applyLang, setLang, getLang } from './i18n.js';
 import * as Anim from './anim.js';
-import { patch, setHtml } from './patch.js';
+import { patch, patchLog, setHtml } from './patch.js';
 
 const $ = s => document.querySelector(s);
 const root = $('#app');
@@ -40,21 +40,23 @@ store.set('vp-cid', app.cid);
 
 async function init() {
   applyLang();
-  loadCardArt();
-  loadCharterArt(CHARTERS.length);
-  await prepareGems();
+  const gems = prepareGems();
   const room = new URLSearchParams(location.search).get('room');
   if (validRoomCode(room) && app.onlineOk) {
     const saved = loadSavedHost(room);
-    if (saved && saved.lobby?.seats?.some(s => s.host && s.cid === app.cid)) return startHost(room, saved);
+    if (saved && saved.lobby?.seats?.some(s => s.host && s.cid === app.cid)) { await gems; return startHost(room, saved); }
     // A guest who reloads mid-game goes straight back in, under the same id,
     // so the host gives them their seat again.
-    if (store.get('vp-guest-room') === room && app.name) return startGuest(room);
+    if (store.get('vp-guest-room') === room && app.name) { await gems; return startGuest(room); }
     app.joinCode = room;
   }
   const last = store.get('vp-last-room');
   if (!app.joinCode && validRoomCode(last) && loadSavedHost(last)?.lobby && app.onlineOk) app.resume = last;
   refresh();
+  // The menu is up. While the player types a name, fetch what a game needs.
+  await gems;
+  loadCardArt();
+  if (app.onlineOk) loadPeerLib();
 }
 
 function setUrl(code) {
@@ -499,13 +501,14 @@ function keepInput(fn) {
   }
 }
 
-let shownLog = null;
+let shown = {}; // the view and lobby on the screen now
 
 function refresh() {
   if (app.screen === 'menu') {
     if (app.shell !== 'menu') { root.innerHTML = UI.menuHtml(app); app.shell = 'menu'; }
   } else if (app.screen === 'lobby') {
     Anim.resetEvent();
+    loadCharterArt(CHARTERS.map(c => c.id)); // a game is about to start
     keepInput(() => {
       const scroll = window.scrollY;
       root.innerHTML = UI.lobbyHtml(app);
@@ -516,22 +519,29 @@ function refresh() {
     });
   } else if (app.screen === 'game' && app.view) {
     const opened = app.shell !== 'game';
+    // A tap changes only what this player has picked; a move brings a new view.
+    const moved = opened || app.view !== shown.view || app.lobby !== shown.lobby;
+    shown = { view: app.view, lobby: app.lobby };
     const snap = opened ? null : Anim.snapshot(app.view);
-    if (opened) keepInput(() => { root.innerHTML = UI.gameShellHtml(app); app.shell = 'game'; });
+    if (opened) {
+      keepInput(() => { root.innerHTML = UI.gameShellHtml(app); app.shell = 'game'; });
+      window.scrollTo(0, 0); // the lobby may have been scrolled down
+      loadCardArt();
+      loadCharterArt(app.view.charters);
+    }
     autoModals();
-    // The log reads its own scroll position, so it goes before the other parts change the layout.
+    // Read before anything changes, so the browser does not have to lay out the page twice.
     const log = $('#log');
-    const logHtml = UI.logHtml(app) + (app.role !== 'local' ? (app.lobby?.chat || []).slice(-6).map(m => `<p class="chatline"><b>${UI.esc(m.from)}:</b> ${UI.esc(m.text)}</p>`).join('') : '');
-    const atBottom = opened || logHtml !== shownLog ? log.scrollTop + log.clientHeight >= log.scrollHeight - 30 : false;
-    shownLog = logHtml;
-    const logChanged = setHtml(log, logHtml);
-    patch($('#top'), UI.topHtml(app));
-    patch($('#board'), UI.boardHtml(app));
-    patch($('#players'), UI.playersHtml(app));
-    patch($('#dock'), UI.dockHtml(app));
-    if (logChanged && atBottom) log.scrollTop = log.scrollHeight;
-    Anim.play(app, snap);
-    Anim.announceEvent(app.view, opened && app.view.round > 1, app.view.event ? UI.eventSplash(app.view.event) : '');
+    const atBottom = moved && (opened || log.scrollTop + log.clientHeight >= log.scrollHeight - 30);
+    patch($('#top'), UI.topParts(app));
+    patch($('#board'), UI.boardParts(app));
+    patch($('#dock'), UI.dockParts(app));
+    if (moved) {
+      patch($('#players'), UI.playersParts(app));
+      if (patchLog(log, UI.logLines(app)) && atBottom) log.scrollTop = log.scrollHeight;
+      Anim.play(app, snap);
+      Anim.announceEvent(app.view, opened && app.view.round > 1, app.view.event ? UI.eventSplash(app.view.event) : '');
+    }
     const mine = app.view.phase !== 'over' && waitingOn(app.view).includes(app.seat);
     document.title = mine ? t('titleTurn') : t('title');
     document.body.classList.toggle('my-turn', mine);

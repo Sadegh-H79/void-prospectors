@@ -21,7 +21,23 @@ export function makeRoomCode() {
 export const validRoomCode = c => typeof c === 'string' && /^[a-z0-9]{4,12}$/.test(c);
 
 export function netAvailable() {
-  return typeof window !== 'undefined' && typeof window.Peer === 'function' && typeof RTCPeerConnection === 'function';
+  return typeof window !== 'undefined' && typeof RTCPeerConnection === 'function';
+}
+
+// The PeerJS library is only needed online, so it loads after the menu is up.
+// Resolves once it is there; on a bad connection it keeps trying.
+let peerLib = null;
+export function loadPeerLib() {
+  return (peerLib ??= new Promise(resolve => {
+    const load = () => {
+      const s = document.createElement('script');
+      s.src = 'js/vendor/peerjs.min.js';
+      s.onload = resolve;
+      s.onerror = () => { s.remove(); setTimeout(load, 2000); };
+      document.head.append(s);
+    };
+    load();
+  }));
 }
 
 const STUN = [
@@ -55,6 +71,7 @@ function turnServers() {
 }
 
 async function peerOptions() {
+  await loadPeerLib();
   const opts = { debug: 1, pingInterval: 4000, config: { iceServers: [...STUN, ...(await turnServers())] } };
   const cfg = window.VP_CONFIG || {};
   if (cfg.peerServer) Object.assign(opts, cfg.peerServer);

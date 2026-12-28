@@ -1,6 +1,7 @@
 // Void Prospectors: HTML for every screen. Pure functions from app state to
-// markup strings; main.js owns events. Every name or text that came from a
-// player goes through esc(). All interface text comes from i18n.js.
+// markup strings; main.js owns events. The parts of the game screen come as
+// lists, one string per element, so that patch.js can skip the ones that did not
+// change. Every name or text that came from a player goes through esc(). All interface text comes from i18n.js.
 
 import { COLORS, WILD, TOKEN_TYPES, CARDS, CHARTERS, CAPTAINS, EVENTS, CONTRACTS, CITADELS } from './cards.js';
 import {
@@ -8,6 +9,7 @@ import {
   waitingOn, captainsLeft, captainPicker, hasContract, citadelProgress, CITADEL_BACKSTOP,
 } from './engine.js';
 import { gem, charterArt } from './art.js';
+import { box } from './patch.js';
 import {
   t, getLang, colorName as cname, cardName, charterName, captainName, captainText, eventName, eventText,
   contractName, contractText, contractGoal, citadelName, listJoin,
@@ -17,15 +19,23 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;'
 const bdi = s => `<bdi>${esc(s)}</bdi>`;
 const ROMAN = { 1: 'I', 2: 'II', 3: 'III' };
 
-export const langButton = (cls = 'btn small') => `<button class="${cls} lang" data-act="lang" type="button" lang="${getLang() === 'fa' ? 'en' : 'fa'}" aria-label="${esc(t('langSwitchLabel'))}"><span class="l-long">${t('langSwitch')}</span><span class="l-short">${getLang() === 'fa' ? 'EN' : 'فا'}</span></button>`;
+const langButton = (cls = 'btn small') => `<button class="${cls} lang" data-act="lang" type="button" lang="${getLang() === 'fa' ? 'en' : 'fa'}" aria-label="${esc(t('langSwitchLabel'))}"><span class="l-long">${t('langSwitch')}</span><span class="l-short">${getLang() === 'fa' ? 'EN' : 'فا'}</span></button>`;
 
 // ---------- small pieces ----------
 
 // Crystals are always called by name, in their own colour. cw() is one crystal's
 // name; rich() escapes a plain text and colours every crystal name in it.
 const cw = c => `<span class="lc lc-${c}">${esc(cname(c))}</span>`;
-const rich = text => TOKEN_TYPES.reduce(
-  (s, c) => s.replace(new RegExp(`(?<!\\p{L})${cname(c)}(?!\\p{L})`, 'gu'), cw(c)), esc(text));
+// The same few texts come back on every render, so each one is worked out once.
+const richTexts = new Map();
+const rich = text => {
+  let html = richTexts.get(text);
+  if (html == null) {
+    html = TOKEN_TYPES.reduce((s, c) => s.replace(new RegExp(`(?<!\\p{L})${cname(c)}(?!\\p{L})`, 'gu'), cw(c)), esc(text));
+    richTexts.set(text, html);
+  }
+  return html;
+};
 
 // need: what you still have to pay for each colour (assist mode or the focus panel).
 // Colours you already fully cover are dimmed; reduced ones show the smaller number.
@@ -33,17 +43,17 @@ function costPips(cost, need) {
   return COLORS.filter(c => cost[c] > 0).map(c => {
     const n = need ? need[c] : cost[c];
     const cls = need && n <= 0 ? ' covered' : need && n < cost[c] ? ' reduced' : '';
-    return `<span class="pip${cls}" title="${esc(cname(c))}">${gem(c, 24, '', need && n <= 0 ? '✓' : n)}</span>`;
+    return `<span class="pip${cls}" title="${esc(cname(c))}">${gem(c, 24, need && n <= 0 ? '✓' : n)}</span>`;
   }).join('');
 }
 
 // Assist mode: what is left to collect for a card after your bonuses and tokens.
-export function assistNeed(v, me, card) {
+function assistNeed(v, me, card) {
   const eff = effectiveCost(v, me, card);
   return Object.fromEntries(COLORS.map(c => [c, Math.max(0, eff[c] - me.tokens[c])]));
 }
 
-export function cardHtml(card, opts = {}) {
+function cardHtml(card, opts = {}) {
   if (!card) return `<div class="card empty" aria-hidden="true"></div>`;
   const cls = ['card', `t${card.tier}`, `c-${card.color}`];
   if (opts.affordable) cls.push('affordable');
@@ -80,7 +90,6 @@ function charterHtml(ch, me, opts = {}) {
   return `<${tag} class="charter c-${theme}${opts.pick ? ' pick' : ''}" data-ch="${ch.id}" ${opts.pick ? `data-act="charter" data-id="${ch.id}"` : ''} title="${esc(t('charterTitle', { name: charterName(ch), pts: ch.points }))}">
     <span class="ctile"><span class="cband"><span class="pts">${ch.points}</span></span><span class="cemblem">${charterArt(ch.id, theme)}</span></span>
     <span class="reqs">${reqs}</span>
-    <span class="chname">${esc(charterName(ch))}</span>
   </${tag}>`;
 }
 
@@ -88,8 +97,8 @@ function tokenPile(c, n, opts = {}) {
   const dis = opts.disabled ? ' disabled' : '';
   const label = opts.selected ? t('tokenPicked', { color: cname(c), n, k: opts.selected }) : t('tokenLabel', { color: cname(c), n });
   const sel = opts.selected ? ` selected s${opts.selected}${opts.last ? ' last' : ''}` : '';
-  return `<button class="token tk-${c}${sel}" data-act="${opts.act || 'bank'}" data-c="${c}"${dis} aria-label="${esc(label)}">
-    ${gem(c, opts.size || 38)}<span class="n">${n}</span></button>`;
+  return `<button class="token tk-${c}${sel}" data-act="bank" data-c="${c}"${dis} aria-label="${esc(label)}">
+    ${gem(c, 38)}<span class="n">${n}</span></button>`;
 }
 
 // ---------- menu ----------
@@ -187,12 +196,12 @@ function chatPanel(app) {
     <form data-form="chat" class="chat"><input name="msg" maxlength="200" placeholder="${esc(t('saySomething'))}" aria-label="${esc(t('chatMessage'))}" autocomplete="off" dir="auto"><button class="btn">${t('send')}</button></form></div>`;
 }
 
-export function chatLines(app) {
+function chatLines(app) {
   const chat = app.lobby?.chat || [];
   return chat.map(m => `<p dir="auto"><b>${esc(m.from)}:</b> ${esc(m.text)}</p>`).join('') || `<p class="hint">${t('noMessages')}</p>`;
 }
 
-export function statusText(app) {
+function statusText(app) {
   if (app.status === 'local') return '';
   if (app.status === 'online') return t(app.role === 'host' ? 'status.onlineHost' : 'status.onlineGuest');
   const s = t('status.' + app.status);
@@ -219,24 +228,26 @@ export function gameShellHtml(app) {
   </div>`;
 }
 
-export function topHtml(app) {
+export function topParts(app) {
   const v = app.view;
   const who = waitingOn(v);
   const picker = v.phase === 'captains' ? captainPicker(v) : -1;
   const turnName = v.phase === 'over' ? t('gameOver')
     : v.phase === 'captains' ? (picker >= 0 ? t('pickingCaptain', { name: bdi(v.players[picker].name) }) : t('choosingCaptains'))
       : t('turnOf', { name: bdi(v.players[v.turn].name) });
-  return `<span class="brand">${t('title')}</span>
-    <span class="chip">${t('round', { n: v.round })}</span>
-    <span class="chip turn${who.includes(app.seat) ? ' mine' : ''}">${who.includes(app.seat) && v.phase !== 'over' ? t('yourTurn') : turnName}</span>
-    <span class="chip">${v.settings.modules?.citadels ? t('foundCitadel') : t('firstTo', { n: v.settings.target })}${v.finalRound ? t('finalRound') : ''}</span>
-    <span class="spacer"></span>
-    ${app.role !== 'local' ? `<span class="chip net s-${esc(app.status)}">${app.status === 'online' ? t('online') : ['joining', 'blocked', 'no-server', 'host-offline'].includes(app.status) ? t('status.connecting') : esc(statusText(app))}</span>` : ''}
-    ${app.role !== 'local' ? `<button class="btn small" data-act="copy-link">${t('inviteLink')}</button>` : ''}
-    ${langButton()}
-    <button class="btn small assist${app.assist ? ' on' : ''}" data-act="assist" aria-pressed="${app.assist ? 'true' : 'false'}" title="${esc(t('assistTitle'))}">${t('assist')}</button>
-    <button class="btn small" data-act="rules">${t('rules')}</button>
-    <button class="btn small" data-act="leave">${t('leave')}</button>`;
+  return [
+    `<span class="brand">${t('title')}</span>`,
+    `<span class="chip">${t('round', { n: v.round })}</span>`,
+    `<span class="chip turn${who.includes(app.seat) ? ' mine' : ''}">${who.includes(app.seat) && v.phase !== 'over' ? t('yourTurn') : turnName}</span>`,
+    `<span class="chip">${v.settings.modules?.citadels ? t('foundCitadel') : t('firstTo', { n: v.settings.target })}${v.finalRound ? t('finalRound') : ''}</span>`,
+    '<span class="spacer"></span>',
+    app.role !== 'local' && `<span class="chip net s-${esc(app.status)}">${app.status === 'online' ? t('online') : ['joining', 'blocked', 'no-server', 'host-offline'].includes(app.status) ? t('status.connecting') : esc(statusText(app))}</span>`,
+    app.role !== 'local' && `<button class="btn small" data-act="copy-link">${t('inviteLink')}</button>`,
+    langButton(),
+    `<button class="btn small assist${app.assist ? ' on' : ''}" data-act="assist" aria-pressed="${app.assist ? 'true' : 'false'}" title="${esc(t('assistTitle'))}">${t('assist')}</button>`,
+    `<button class="btn small" data-act="rules">${t('rules')}</button>`,
+    `<button class="btn small" data-act="leave">${t('leave')}</button>`,
+  ].filter(Boolean);
 }
 
 // Cosmic events: each has its own icon and colour. `at` says which part of the
@@ -275,7 +286,7 @@ function eventBar(v) {
 // The large card shown for a moment when a new event starts.
 export const eventSplash = id => `<div class="evsplash" style="--ev:${eventLook(id).c}" role="status">${eventIcon(id)}<b>${esc(eventName(id))}</b><p>${rich(eventText(id))}</p></div>`;
 
-export function boardHtml(app) {
+export function boardParts(app) {
   const v = app.view;
   const me = v.players[app.seat];
   const myTurn = app.seat >= 0 && v.phase === 'action' && v.turn === app.seat;
@@ -286,7 +297,7 @@ export function boardHtml(app) {
         affordable: myTurn && me && payment(v, me, CARDS[id]),
         focused: app.focus?.kind === 'card' && app.focus.id === id,
         need: app.assist && me ? assistNeed(v, me, CARDS[id]) : null,
-      })).join('')}</div></div>`).join('');
+      })).join('')}</div></div>`);
   const sel = app.sel;
   const bank = TOKEN_TYPES.map(c => {
     const count = sel.filter(x => x === c).length;
@@ -305,11 +316,13 @@ export function boardHtml(app) {
       ${signers.length ? `<em>${t('signedBy', { names: esc(listJoin(signers)) })}</em>` : ''}</div>`;
   }).join('')}</div>` : '';
   const citadels = v.citadels?.length ? `<div class="contracts citadels"><h4>${t('citadels')}</h4>${v.citadels.map(id => citadelHtml(v, me, id)).join('')}</div>` : '';
-  return `<div class="charters">${charters}</div>
-    ${eventBar(v)}
-    <div class="market">${tiers}</div>
-    <div class="bank-wrap"><div class="bank" aria-label="${esc(t('bank'))}">${bank}${eventMark(v, 'bank')}</div></div>
-    ${citadels || contracts ? `<div class="goals">${citadels}${contracts}</div>` : ''}`;
+  return [
+    `<div class="charters">${charters}</div>`,
+    eventBar(v),
+    box('<div class="market">', tiers),
+    `<div class="bank-wrap"><div class="bank" aria-label="${esc(t('bank'))}">${bank}${eventMark(v, 'bank')}</div></div>`,
+    citadels || contracts ? `<div class="goals">${citadels}${contracts}</div>` : '',
+  ].filter(Boolean);
 }
 
 // A citadel's requirement as one line of HTML, for the rules.
@@ -342,7 +355,7 @@ export function canAddToken(v, me, sel, c) {
   return sel.length < maxDifferent(v, me);
 }
 
-export function playersHtml(app) {
+export function playersParts(app) {
   const v = app.view;
   const who = waitingOn(v);
   return v.players.map((p, i) => {
@@ -371,7 +384,7 @@ export function playersHtml(app) {
       ${app.role === 'host' && offline && v.phase !== 'over' ? `<button class="btn small" data-act="autopilot" data-i="${i}">${seat.autopilot ? t('stopAutopilot') : t('startAutopilot')}</button>` : ''}
       ${i !== app.seat && p.reserved.length ? `<div class="pl-res">${p.reserved.map(r => r.id == null ? cardBack(r.tier, null, { mini: true, static: true }) : cardHtml(CARDS[r.id], { mini: true, static: true })).join('')}</div>` : ''}
     </div>`;
-  }).join('');
+  });
 }
 
 // ---------- log ----------
@@ -406,18 +419,23 @@ function logLine(l, v) {
   }
 }
 
-export function logHtml(app) {
+// The last 40 lines of the game, and online the newest chat messages under them.
+export function logLines(app) {
   const v = app.view;
-  return v.log.slice(-40).map(l => `<p${l.pi === app.seat ? ' class="mine"' : ''}>${logLine(l, v)}</p>`).join('');
+  const chat = app.role === 'local' ? [] : (app.lobby?.chat || []).slice(-6);
+  return [
+    ...v.log.slice(-40).map(l => `<p${l.pi === app.seat ? ' class="mine"' : ''}>${logLine(l, v)}</p>`),
+    ...chat.map(m => `<p class="chatline"><b>${esc(m.from)}:</b> ${esc(m.text)}</p>`),
+  ];
 }
 
 // ---------- dock ----------
 
 // The dock: your own resources plus the action panel.
-export function dockHtml(app) {
+export function dockParts(app) {
   const v = app.view;
   const me = v.players[app.seat];
-  if (!me) return `<div class="action"><p>${t('watching')}</p></div>`;
+  if (!me) return [`<div class="action"><p>${t('watching')}</p></div>`];
   const b = bonuses(me);
   const res = `<div class="mine">
     <div class="mytokens">${TOKEN_TYPES.map(c => {
@@ -433,7 +451,7 @@ export function dockHtml(app) {
     </div>
     <div class="myscore"><b>${score(v, me)}</b><span>${t('pointsWord')}</span>${me.captain ? `<span class="cap" title="${esc(captainText(me.captain))}">${esc(captainName(me.captain))}</span>` : ''}</div>
   </div>`;
-  return res + `<div class="action" id="action">${actionHtml(app, v, me)}</div>`;
+  return [res, `<div class="action" id="action">${actionHtml(app, v, me)}</div>`];
 }
 
 function actionHtml(app, v, me) {

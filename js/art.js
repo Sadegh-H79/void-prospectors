@@ -29,10 +29,10 @@ export function prepareGems() {
 }
 
 // n: optional number printed in the middle of the crystal (costs).
-export function gem(color, size = 24, extra = '', n = null) {
+export function gem(color, size = 24, n = null) {
   const num = n == null ? '' : `<text x="12" y="${color === 'verdite' ? 12.8 : 12.4}" class="gem-n">${n}</text>`;
   const box = 24 + GEM_PAD * 2;
-  return `<svg class="gem g-${color}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" ${extra}><image href="${gemPicture[color]}" x="${-GEM_PAD}" y="${-GEM_PAD}" width="${box}" height="${box}"/>${num}</svg>`;
+  return `<svg class="gem g-${color}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true"><image href="${gemPicture[color]}" x="${-GEM_PAD}" y="${-GEM_PAD}" width="${box}" height="${box}"/>${num}</svg>`;
 }
 
 // Small deterministic variety per card.
@@ -59,36 +59,47 @@ export function charterArt(seed, color = 'void') {
     <circle cx="20" cy="20" r="3.2" fill="${EMBLEM_INK[color]}" stroke="#f3d27a" stroke-width="1.2"/></svg>`;
 }
 
-// Painted card backgrounds. Each tier and colour can have a painting at
-// img/cards/t{tier}-{colour}.webp. One that loads replaces the whole placeholder
-// background, so the gradients under it are not painted; cards without a
-// painting keep their tinted placeholder.
+// Paintings, in two sizes: img/cards and img/charters for computers, and smaller
+// copies in img/phone for phones, where a card is at most about 90 points wide.
+// A painting that loads replaces the whole placeholder background, so the
+// gradients under it are not painted; without one the tinted placeholder stays.
+const PHONE = typeof screen !== 'undefined' && Math.min(screen.width, screen.height) < 600;
+let sheet = null;
+const asked = new Set();
+function painting(path, rules) {
+  if (asked.has(path)) return;
+  asked.add(path);
+  if (!sheet) {
+    const style = document.createElement('style');
+    document.head.append(style);
+    sheet = style.sheet;
+  }
+  const load = (src, fallback) => {
+    const img = new Image();
+    img.onload = () => rules(`url("${img.src}") center / cover no-repeat`).forEach(r => sheet.insertRule(r, sheet.cssRules.length));
+    img.onerror = () => { if (fallback) load(fallback); };
+    img.src = src;
+  };
+  if (PHONE) load(`img/phone/${path}`, `img/${path}`); else load(`img/${path}`);
+}
+
+// Cards: one painting per tier and colour, cards/t{tier}-{colour}.webp.
 const ART_COLOUR = { ice: 'white', plasma: 'blue', verdite: 'green', ferrite: 'red', void: 'black' };
 export function loadCardArt() {
-  const style = document.createElement('style');
-  document.head.append(style);
   for (const tier of [1, 2, 3]) {
     for (const [gemColor, c] of Object.entries(ART_COLOUR)) {
-      const src = `img/cards/t${tier}-${c}.webp`;
-      const img = new Image();
-      img.onload = () => { style.textContent += `.card.t${tier}.c-${gemColor} { background: url("${new URL(src, document.baseURI).href}") center / cover no-repeat; }\n`; };
-      img.src = src;
+      painting(`cards/t${tier}-${c}.webp`, bg => [`.card.t${tier}.c-${gemColor} { background: ${bg}; }`]);
     }
   }
 }
 
-// Charter paintings: img/charters/c01.webp to c15.webp (charter id + 1). Each
-// one that loads becomes that tile's background and hides the placeholder emblem.
-export function loadCharterArt(count) {
-  const style = document.createElement('style');
-  document.head.append(style);
-  for (let id = 0; id < count; id++) {
-    const src = `img/charters/c${String(id + 1).padStart(2, '0')}.webp`;
-    const img = new Image();
-    img.onload = () => {
-      style.textContent += `.charter[data-ch="${id}"] .ctile { background: url("${new URL(src, document.baseURI).href}") center / cover no-repeat; }
-.charter[data-ch="${id}"] .cemblem { display: none; }\n`;
-    };
-    img.src = src;
+// Charters: charters/c01.webp to c15.webp (charter id + 1). The painting hides
+// the placeholder emblem.
+export function loadCharterArt(ids) {
+  for (const id of ids) {
+    painting(`charters/c${String(id + 1).padStart(2, '0')}.webp`, bg => [
+      `.charter[data-ch="${id}"] .ctile { background: ${bg}; }`,
+      `.charter[data-ch="${id}"] .cemblem { display: none; }`,
+    ]);
   }
 }
