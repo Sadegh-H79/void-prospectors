@@ -4,7 +4,7 @@
 import { viewFor, waitingOn, captainPicker } from './engine.js';
 import { GameHost, loadSavedHost, forgetHost } from './host.js';
 import { HostNet, GuestNet, makeRoomCode, validRoomCode, netAvailable } from './net.js';
-import { SVG_DEFS, loadCardArt, loadCharterArt, prepareGems } from './art.js';
+import { loadCardArt, loadCharterArt, prepareGems } from './art.js';
 import { CHARTERS } from './cards.js';
 import * as UI from './ui.js';
 import { t, tErr, applyLang, setLang, getLang } from './i18n.js';
@@ -40,7 +40,6 @@ store.set('vp-cid', app.cid);
 
 async function init() {
   applyLang();
-  document.body.insertAdjacentHTML('afterbegin', SVG_DEFS);
   loadCardArt();
   loadCharterArt(CHARTERS.length);
   await prepareGems();
