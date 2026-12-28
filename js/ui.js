@@ -87,7 +87,7 @@ function charterHtml(ch, me, opts = {}) {
 function tokenPile(c, n, opts = {}) {
   const dis = opts.disabled ? ' disabled' : '';
   const label = opts.selected ? t('tokenPicked', { color: cname(c), n, k: opts.selected }) : t('tokenLabel', { color: cname(c), n });
-  const sel = opts.selected ? ` selected s${opts.selected}` : '';
+  const sel = opts.selected ? ` selected s${opts.selected}${opts.last ? ' last' : ''}` : '';
   return `<button class="token tk-${c}${sel}" data-act="${opts.act || 'bank'}" data-c="${c}"${dis} aria-label="${esc(label)}">
     ${gem(c, opts.size || 38)}<span class="n">${n}</span></button>`;
 }
@@ -292,6 +292,7 @@ export function boardHtml(app) {
     const count = sel.filter(x => x === c).length;
     return tokenPile(c, v.bank[c] - count, {
       selected: count || 0,
+      last: sel.at(-1) === c,
       disabled: c === WILD || !myTurn || (!count && !canAddToken(v, me, sel, c)),
     });
   }).join('');
@@ -532,7 +533,7 @@ export function captainsModal(app) {
 
 export function eventsModal(app) {
   const v = app.view;
-  const row = (label, id, extra = '') => `<div class="choice"><em>${label}${extra}</em><b>${esc(eventName(id))}</b><span>${rich(eventText(id))}</span></div>`;
+  const row = (label, id, extra = '') => `<div class="choice info"><em>${label}${extra}</em><b>${esc(eventName(id))}</b><span>${rich(eventText(id))}</span></div>`;
   return `<h2>${t('eventsTitle')}</h2><div class="choices">${row(t('eventNow'), v.event, ` · ${t('turnsLeft', v.eventTurns)}`)}${v.nextEvent ? row(t('nextEvent'), v.nextEvent) : ''}</div>`;
 }
 
